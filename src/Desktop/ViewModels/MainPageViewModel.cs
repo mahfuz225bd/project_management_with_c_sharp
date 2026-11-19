@@ -17,14 +17,18 @@ public partial class MainPageViewModel : ObservableObject
 
     public Visibility DashboardVisibility => CurrentSection == "Dashboard" ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ProfileVisibility => CurrentSection == "My profile" ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility PlaceholderVisibility => CurrentSection is "Dashboard" or "My profile" ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility SettingsVisibility => CurrentSection == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PlaceholderVisibility => CurrentSection is "Dashboard" or "My profile" or "Settings" ? Visibility.Collapsed : Visibility.Visible;
 
     partial void OnCurrentSectionChanged(string value)
     {
         OnPropertyChanged(nameof(DashboardVisibility));
         OnPropertyChanged(nameof(ProfileVisibility));
+        OnPropertyChanged(nameof(SettingsVisibility));
         OnPropertyChanged(nameof(PlaceholderVisibility));
     }
+
+    public void NavigateTo(string section) => CurrentSection = section;
 
     [RelayCommand]
     private void ShowDashboard() => CurrentSection = "Dashboard";

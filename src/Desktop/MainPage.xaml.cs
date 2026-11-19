@@ -17,4 +17,10 @@ public sealed partial class MainPage : Page
     {
         InitializeComponent();
     }
+
+    private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        if (args.SelectedItem is NavigationViewItem item && item.Tag is string section)
+            ViewModel.NavigateTo(section);
+    }
 }
