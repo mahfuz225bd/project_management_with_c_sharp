@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build solution",
+      "type": "shell",
+      "command": "dotnet build ProjectManagement.slnx",
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Test solution",
+      "type": "shell",
+      "command": "dotnet test ProjectManagement.slnx",
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Run API",
+      "type": "shell",
+      "command": "dotnet run --project src/Server/Server.csproj",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "aspnet",
+        "pattern": { "regexp": ".*" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".*Now listening on:.*",
+          "endsPattern": ".*Application started.*"
+        }
+      }
+    }
+  ]
+}

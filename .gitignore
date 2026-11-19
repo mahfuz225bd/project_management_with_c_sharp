@@ -1,0 +1,27 @@
+## Build output
+bin/
+obj/
+artifacts/
+
+## Local development state
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.user
+*.suo
+.vs/
+.vscode/.ropeproject/
+
+## Secrets and environment-specific configuration
+appsettings.*.local.json
+*.pfx
+*.cer
+.env
+
+## Generated WinUI packaging output
+src/Desktop/AppPackages/
+src/Desktop/AppPackagesTemp/
+src/Desktop/BundleArtifacts/
+src/Desktop/Publish/

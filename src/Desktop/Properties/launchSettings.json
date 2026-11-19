@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Desktop (Unpackaged)": {
+      "commandName": "Project"
+    },
+    "Desktop (Package)": {
+      "commandName": "MsixPackage"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+@baseUrl = http://localhost:5206
+
+### Health (does not imply MySQL health)
+GET {{baseUrl}}/health
+
+### Bootstrap availability
+GET {{baseUrl}}/api/auth/bootstrap/status
+
+### Bootstrap (run only against a disposable database with an approved plan)
+POST {{baseUrl}}/api/auth/bootstrap
+Content-Type: application/json
+
+{
+  "username": "replace-me",
+  "password": "replace-with-a-strong-password",
+  "email": "replace-me@example.invalid",
+  "firstName": "Initial",
+  "lastName": "Administrator"
+}
+
+### Sign in (requires the approved MFA enrollment flow)
+POST {{baseUrl}}/api/auth/sign-in
+Content-Type: application/json
+
+{
+  "username": "replace-me",
+  "password": "replace-with-a-strong-password"
+}
