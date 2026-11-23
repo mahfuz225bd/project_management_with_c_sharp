@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:views="using:Desktop.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
@@ -18,9 +19,6 @@
         <NavigationView.MenuItems>
             <NavigationViewItem Content="Home" Tag="Dashboard">
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Home" /></NavigationViewItem.Icon>
-            </NavigationViewItem>
-            <NavigationViewItem Content="My profile" Tag="My profile">
-                <NavigationViewItem.Icon><SymbolIcon Symbol="Contact" /></NavigationViewItem.Icon>
             </NavigationViewItem>
             <NavigationViewItem Content="Projects" Tag="Projects">
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Library" /></NavigationViewItem.Icon>
@@ -43,31 +41,23 @@
             <Grid Padding="32,24,32,32" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Grid ColumnSpacing="16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <Grid>
                     <StackPanel Spacing="4">
                         <TextBlock Text="{x:Bind ViewModel.CurrentSection, Mode=OneWay}" Style="{StaticResource TitleTextBlockStyle}" />
-                        <TextBlock Text="Manage your work, account and connection preferences." Opacity="0.72" />
+                        <TextBlock Text="Manage projects, tasks and connection status." Opacity="0.72" />
                     </StackPanel>
-                    <Button Grid.Column="1" Command="{x:Bind ViewModel.RefreshCommand}" AutomationProperties.Name="Refresh workspace">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <SymbolIcon Symbol="Refresh" />
-                            <TextBlock Text="Refresh" />
-                        </StackPanel>
-                    </Button>
                 </Grid>
 
-                <ScrollViewer Grid.Row="1" Margin="0,28,0,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <InfoBar Grid.Row="1" Margin="0,12,0,0" IsOpen="True" Severity="Warning" Title="Login and authorization are disabled" Message="All callers have Administrator access. Use only on an isolated trusted development machine; do not expose this API to a network." />
+
+                <ScrollViewer Grid.Row="2" Margin="0,20,0,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <Grid MaxWidth="1040" HorizontalAlignment="Left">
                         <Grid Visibility="{x:Bind ViewModel.DashboardVisibility, Mode=OneWay}" RowSpacing="24">
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
@@ -75,24 +65,7 @@
                                 <TextBlock Text="Recommended" FontSize="20" FontWeight="SemiBold" />
                                 <TextBlock Text="Quick access to the areas that need your attention." Opacity="0.72" />
                             </StackPanel>
-                            <Border Grid.Row="1" Padding="20" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                                <Grid ColumnSpacing="20">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Width="44" Height="44" CornerRadius="22" Background="{ThemeResource AccentFillColorDefaultBrush}">
-                                        <SymbolIcon Symbol="Contact" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                                        <TextBlock Text="Complete your profile" FontSize="15" FontWeight="SemiBold" />
-                                        <TextBlock Text="Keep your contact information current for your team." TextWrapping="Wrap" Opacity="0.72" />
-                                    </StackPanel>
-                                    <Button Grid.Column="2" Content="Open" Command="{x:Bind ViewModel.ShowProfileCommand}" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-                            <StackPanel Grid.Row="2" Spacing="12">
+                            <StackPanel Grid.Row="1" Spacing="12">
                                 <TextBlock Text="Overview" FontSize="20" FontWeight="SemiBold" />
                                 <Grid ColumnSpacing="16">
                                     <Grid.ColumnDefinitions>
@@ -103,58 +76,26 @@
                                     <Border Padding="20" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="Work items" Opacity="0.72" />
-                                            <TextBlock Text="Ready for setup" FontSize="20" FontWeight="SemiBold" />
-                                            <TextBlock Text="Connect the API to load your workspace." TextWrapping="Wrap" Opacity="0.72" />
+                                            <TextBlock Text="Projects and Tasks" FontSize="20" FontWeight="SemiBold" />
+                                            <TextBlock Text="Open Projects to manage work and assigned Tasks." TextWrapping="Wrap" Opacity="0.72" />
                                         </StackPanel>
                                     </Border>
                                     <Border Grid.Column="1" Padding="20" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                                         <StackPanel Spacing="8">
-                                            <TextBlock Text="Account" Opacity="0.72" />
-                                            <TextBlock Text="MFA required" FontSize="20" FontWeight="SemiBold" />
-                                            <TextBlock Text="Security setup is required before sign-in." TextWrapping="Wrap" Opacity="0.72" />
+                                            <TextBlock Text="Employees" Opacity="0.72" />
+                                            <TextBlock Text="Assignment directory" FontSize="20" FontWeight="SemiBold" />
+                                            <TextBlock Text="Select employees for project management and task assignment." TextWrapping="Wrap" Opacity="0.72" />
                                         </StackPanel>
                                     </Border>
                                     <Border Grid.Column="2" Padding="20" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="Sync" Opacity="0.72" />
-                                            <TextBlock Text="{x:Bind ViewModel.SyncMessage, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                            <TextBlock Text="Pending changes are never discarded." TextWrapping="Wrap" Opacity="0.72" />
+                                            <TextBlock Text="Connection-aware" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="View online, pending, and conflict states in Sync status." TextWrapping="Wrap" Opacity="0.72" />
                                         </StackPanel>
                                     </Border>
                                 </Grid>
                             </StackPanel>
-                        </Grid>
-
-                        <Grid Visibility="{x:Bind ViewModel.ProfileVisibility, Mode=OneWay}" RowSpacing="24">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <StackPanel Spacing="6">
-                                <TextBlock Text="Profile details" FontSize="20" FontWeight="SemiBold" />
-                                <TextBlock Text="Your information is only editable through an authenticated API session." Opacity="0.72" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <Border Grid.Row="1" Padding="20" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                                <StackPanel Spacing="18">
-                                    <TextBlock Text="Personal information" FontSize="16" FontWeight="SemiBold" />
-                                    <Grid RowSpacing="16" ColumnSpacing="24">
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox Header="First name" PlaceholderText="Not loaded" IsReadOnly="True" />
-                                        <TextBox Grid.Column="1" Header="Last name" PlaceholderText="Not loaded" IsReadOnly="True" />
-                                        <TextBox Grid.Row="1" Header="Email" PlaceholderText="Not loaded" IsReadOnly="True" />
-                                        <TextBox Grid.Row="1" Grid.Column="1" Header="Job title" PlaceholderText="Not loaded" IsReadOnly="True" />
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-                            <InfoBar Grid.Row="2" IsOpen="True" Severity="Informational" Title="Secure connection required" Message="The current schema does not yet contain the approved MFA and session state." />
                         </Grid>
 
                         <Grid Visibility="{x:Bind ViewModel.SettingsVisibility, Mode=OneWay}" RowSpacing="24">
@@ -180,19 +121,15 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                         <SymbolIcon Symbol="Sync" VerticalAlignment="Center" />
                                         <StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="Connection" FontWeight="SemiBold" /><TextBlock Text="API endpoint and synchronization status" Opacity="0.72" /></StackPanel>
-                                        <TextBlock Grid.Column="2" Text="Not connected" VerticalAlignment="Center" Opacity="0.72" />
+                                        <TextBlock Grid.Column="2" Text="See Sync status" VerticalAlignment="Center" Opacity="0.72" />
                                     </Grid>
                                 </Border>
                             </StackPanel>
                         </Grid>
 
-                        <Border Visibility="{x:Bind ViewModel.PlaceholderVisibility, Mode=OneWay}" Padding="24" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                            <StackPanel Spacing="12" MaxWidth="680">
-                                <TextBlock Text="{x:Bind ViewModel.CurrentSection, Mode=OneWay}" FontSize="24" FontWeight="SemiBold" />
-                                <TextBlock Text="This page is scaffolded in the Settings-style navigation and will remain unavailable until its server authorization matrix and database policy are approved." TextWrapping="Wrap" Opacity="0.78" />
-                                <InfoBar IsOpen="True" Severity="Warning" Title="Implementation gate" Message="No unapproved project/task or offline permission is inferred by the client." />
-                            </StackPanel>
-                        </Border>
+                        <views:ProjectWorkspace Visibility="{x:Bind ViewModel.ProjectWorkspaceVisibility, Mode=OneWay}" />
+                        <views:SyncStatusView Visibility="{x:Bind ViewModel.SyncWorkspaceVisibility, Mode=OneWay}" />
+
                     </Grid>
                 </ScrollViewer>
             </Grid>

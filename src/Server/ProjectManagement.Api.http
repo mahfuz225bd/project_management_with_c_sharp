@@ -1,28 +1,25 @@
 @baseUrl = http://localhost:5206
 
-### Health (does not imply MySQL health)
+### Health
 GET {{baseUrl}}/health
 
-### Bootstrap availability
-GET {{baseUrl}}/api/auth/bootstrap/status
+### List Projects
+GET {{baseUrl}}/api/projects?page=1&pageSize=25
 
-### Bootstrap (run only against a disposable database with an approved plan)
-POST {{baseUrl}}/api/auth/bootstrap
+### List shared statuses
+GET {{baseUrl}}/api/project-task-statuses
+
+### List Project Tasks
+GET {{baseUrl}}/api/tasks/project/1
+
+### Synchronize a queued task status update
+POST {{baseUrl}}/api/sync/task-status
 Content-Type: application/json
 
 {
-  "username": "replace-me",
-  "password": "replace-with-a-strong-password",
-  "email": "replace-me@example.invalid",
-  "firstName": "Initial",
-  "lastName": "Administrator"
-}
-
-### Sign in (requires the approved MFA enrollment flow)
-POST {{baseUrl}}/api/auth/sign-in
-Content-Type: application/json
-
-{
-  "username": "replace-me",
-  "password": "replace-with-a-strong-password"
+  "operationId": "b28ec9d7-7582-4c85-bf8f-3db3bbbd7863",
+  "taskId": 1,
+  "statusId": 2,
+  "baseVersion": 1,
+  "clientCreatedAt": "2026-11-22T00:00:00+00:00"
 }

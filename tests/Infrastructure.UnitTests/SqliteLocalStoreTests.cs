@@ -1,6 +1,7 @@
 using ProjectManagement.Domain.ValueObjects;
 using ProjectManagement.Infrastructure.Local;
 using Microsoft.Data.Sqlite;
+using ProjectManagement.Contracts.Projects;
 
 namespace Infrastructure.UnitTests;
 
@@ -35,6 +36,39 @@ public sealed class SqliteLocalStoreTests
                 File.Delete($"{path}-wal");
             if (File.Exists($"{path}-shm"))
                 File.Delete($"{path}-shm");
+        }
+    }
+
+    [Fact]
+    public async Task OfflineTaskStatusSaveUpdatesCacheAndOutboxInOneLocalTransaction()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"project-management-cache-test-{Guid.NewGuid():N}.sqlite");
+        try
+        {
+            var store = new SqliteLocalStore(new SqliteOptions { Path = path });
+            await store.InitializeAsync(CancellationToken.None);
+            var task = new TaskListItemResponse(7, "Offline task", 2, "Asha Rahman", DateOnly.FromDateTime(DateTime.Today), DateOnly.FromDateTime(DateTime.Today.AddDays(1)), 2m, 100m, "USD", 2, 1, "Not Started", 0m, false, 4);
+            await store.CacheTasksAsync(2, 10, [task], CancellationToken.None);
+            var inProgress = new ProjectTaskStatusResponse(2, "In Progress", 50m, true);
+
+            await store.QueueTaskStatusAsync(2, task, inProgress, CancellationToken.None);
+
+            var cached = Assert.Single(await store.GetCachedTasksAsync(2, 10, false, CancellationToken.None));
+            var pending = Assert.Single(await store.GetPendingTaskStatusAsync(CancellationToken.None));
+            Assert.Equal(2, cached.StatusId);
+            Assert.Equal(50m, cached.CompletionPercentage);
+            Assert.Equal(task.RecordVersion, pending.BaseVersion);
+            Assert.Equal(task.TaskId, pending.TaskId);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (var suffix in new[] { string.Empty, "-wal", "-shm" })
+            {
+                var target = $"{path}{suffix}";
+                if (File.Exists(target))
+                    File.Delete(target);
+            }
         }
     }
 }

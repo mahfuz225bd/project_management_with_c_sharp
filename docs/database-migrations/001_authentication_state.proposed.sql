@@ -1,4 +1,4 @@
--- PROPOSED migration; review and back up before use.
+-- Proposed additive authentication/account-state migration; back up and test restore before use.
 USE project_management;
 
 ALTER TABLE employees
@@ -8,23 +8,10 @@ ALTER TABLE employees
     ADD COLUMN is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     ADD COLUMN failed_login_attempts INT UNSIGNED NOT NULL DEFAULT 0,
     ADD COLUMN lockout_end_time DATETIME(6) NULL,
-    ADD COLUMN email_verified_at DATETIME(6) NULL,
-    ADD COLUMN mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE,
-    ADD COLUMN mfa_secret_encrypted VARBINARY(512) NULL,
-    ADD COLUMN mfa_last_accepted_step BIGINT UNSIGNED NULL;
+    ADD COLUMN email_verified_at DATETIME(6) NULL;
 
-CREATE TABLE mfa_recovery_codes (
-    recovery_code_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    employee_id INT NOT NULL,
-    code_hash BINARY(32) NOT NULL,
-    created_at DATETIME(6) NOT NULL,
-    used_at DATETIME(6) NULL,
-    PRIMARY KEY (recovery_code_id),
-    UNIQUE KEY uq_mfa_recovery_codes_employee_hash (employee_id, code_hash),
-    CONSTRAINT fk_mfa_recovery_codes_employee
-        FOREIGN KEY (employee_id) REFERENCES employees(employee_id)
-        ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+UPDATE employees
+SET role = CASE WHEN employee_id = 0 THEN 'Administrator' ELSE 'Employee' END;
 
 CREATE TABLE auth_sessions (
     session_id BINARY(16) NOT NULL,

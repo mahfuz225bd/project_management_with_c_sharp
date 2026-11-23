@@ -12,11 +12,11 @@ The repository now uses separate Domain, Contracts, Application, Infrastructure,
 
 The installed .NET SDK is 10.0.403. The WinUI project targets `net10.0-windows10.0.19041.0` with Windows App SDK 2.7.0 and pinned Windows SDK build tools. The minimum Windows build is still a deployment decision; the project target is a technical compatibility floor, not a tested release matrix.
 
-## ADR 005 — Do not bypass mandatory TOTP with the baseline schema
+## ADR 005 — Username/password authentication without MFA (supersedes ADR 001)
 
-**Status:** Adopted.
+**Status:** Adopted by owner on 2026-11-23.
 
-ADR 001 requires TOTP for both roles, but the three-table baseline has no MFA state, encrypted secret, recovery-code or session storage. The sign-in application boundary therefore verifies a password only as a first step and returns `MfaEnrollmentRequired`; it does not mint a token. Completing authentication requires the separately approved migration and security design.
+The owner removed the TOTP requirement. Authentication uses username/password, existing password hashing, server-side lockout/account state, and short-lived JWTs backed by revocable sessions. The API does not request or persist MFA data. Existing roles and authorization checks remain in force.
 
 ## ADR 006 — Minimal local outbox before cache approval
 
@@ -26,7 +26,7 @@ The first local implementation creates only `outbox` and `cache_metadata`, with 
 
 ## Open decisions carried forward
 
-- Approve/revise the authentication/session/MFA migration and backup/rollback plan.
+- Approve the account-state/session migration and its backup/rollback plan.
 - Approve offline sign-in duration, cache scope, local at-rest protection, conflict resolution and revocation delay.
 - Approve project/task visibility/editing matrix and the meaning of `assigned_to`, `priority`, `status`, currency and day-based amounts.
 - Approve deletion retention/transfer behavior and production email provider/deployment model.

@@ -7,7 +7,7 @@ This repository is a VS Code/.NET CLI-first scaffold for the native WinUI 3 proj
 - `src/Desktop` — WinUI 3 desktop shell and MVVM presentation.
 - `src/Server` — ASP.NET Core REST API and OpenAPI boundary.
 - `src/Domain` / `src/Application` / `src/Contracts` — business rules, use cases and API contracts.
-- `src/Server.Infrastructure` — server-only Dapper/MySqlConnector persistence and password hashing.
+- `src/Server.Infrastructure` — server-only Dapper/MySqlConnector persistence.
 - `src/Infrastructure` — desktop-local SQLite outbox and HTTP boundary.
 - `tests/` — domain, application, SQLite and API health tests.
 
@@ -20,9 +20,21 @@ dotnet restore ProjectManagement.slnx
 dotnet build ProjectManagement.slnx
 dotnet test ProjectManagement.slnx
 dotnet run --project src/Server/Server.csproj
-dotnet run --project .\src\Desktop\Desktop.csproj
+dotnet run --project src/Desktop/Desktop.csproj
 ```
 
-The API health check is available at `http://localhost:5206/health` in the development profile. OpenAPI is available at `/openapi/v1.json` when the API runs in Development. The desktop defaults to an unpackaged, self-contained Windows App SDK launch for VS Code/.NET CLI use. A MySQL connection string must be supplied through secret-managed configuration before using bootstrap or database-backed routes.
+The API health check is available at `http://localhost:5206/health` in the development profile. OpenAPI is available at `/openapi/v1.json` when the API runs in Development. The desktop defaults to an unpackaged, self-contained Windows App SDK launch for VS Code/.NET CLI use. The login feature, API authentication, and endpoint authorization are currently removed for temporary development. **Every caller has Administrator-level access to employee, project, task, audit, and synchronization APIs. Do not expose the API beyond an isolated trusted development machine.** Employee records and stored password hashes remain in MySQL; no data was deleted.
+
+For a combined local API + desktop run, start MySQL in the XAMPP Control Panel, configure `MySql:ConnectionString` using Development settings, environment variables, or .NET User Secrets, then run `.\scripts\Start-Development.ps1` from PowerShell. The script reuses an already healthy API, refuses to select a random port if another process owns the configured port, and starts the desktop only after `/health/ready` confirms the central database connection. It never prints the connection string. `PROJECT_MANAGEMENT_API_URL` may override the URL; the script binds the API to that same address.
+
+To run the applications in separate terminals:
+
+1. Start MySQL in XAMPP. In Terminal 1, run `dotnet run --project src/Server/Server.csproj --launch-profile https`.
+2. Confirm `https://localhost:7051/health/ready` returns `status: ready` and `database: available`.
+3. In Terminal 2, run `dotnet run --project src/Desktop/Desktop.csproj`. The desktop opens directly to the workspace and uses the same HTTPS base address by default; set `PROJECT_MANAGEMENT_API_URL` in the desktop process only when the API is deliberately using another address.
+
+If HTTPS development certificates are not trusted on the machine, run `dotnet dev-certs https --trust` once and restart the API and desktop.
+
+Login and authorization must be implemented before this application is used with real data outside a trusted isolated development environment.
 
 Do not run the clean-install SQL against an existing database. Review `docs/database-migrations/` and obtain approval before any schema change. See `docs/Progress.md` for current implementation and known gates.

@@ -6,7 +6,7 @@ using ProjectManagement.Domain.ValueObjects;
 namespace ProjectManagement.Infrastructure.Local;
 
 /// <summary>Minimal protected-data foundation: metadata and transactional outbox only.</summary>
-public sealed class SqliteLocalStore(SqliteOptions options) : IOutboxStore
+public sealed partial class SqliteLocalStore(SqliteOptions options) : IOutboxStore
 {
     private const string Schema = """
         PRAGMA journal_mode = WAL;
@@ -21,6 +21,55 @@ public sealed class SqliteLocalStore(SqliteOptions options) : IOutboxStore
             status TEXT NOT NULL DEFAULT 'pending'
                 CHECK (status IN ('pending', 'processing', 'conflict', 'failed', 'acknowledged'))
         );
+        CREATE TABLE IF NOT EXISTS project_cache (
+            employee_id INTEGER NOT NULL,
+            project_id INTEGER NOT NULL,
+            project_name TEXT NOT NULL,
+            manager_name TEXT NOT NULL,
+            category_name TEXT NULL,
+            priority INTEGER NOT NULL,
+            priority_name TEXT NOT NULL,
+            status_id INTEGER NOT NULL,
+            status_name TEXT NOT NULL,
+            completion_percentage REAL NOT NULL,
+            currency_code TEXT NOT NULL,
+            is_archived INTEGER NOT NULL,
+            record_version INTEGER NOT NULL,
+            cached_at TEXT NOT NULL,
+            PRIMARY KEY (employee_id, project_id)
+        );
+        CREATE TABLE IF NOT EXISTS task_cache (
+            employee_id INTEGER NOT NULL,
+            task_id INTEGER NOT NULL,
+            task_name TEXT NOT NULL,
+            project_id INTEGER NOT NULL,
+            assigned_employee_id INTEGER NOT NULL,
+            assigned_employee_name TEXT NOT NULL,
+            begin_date TEXT NULL,
+            end_date TEXT NULL,
+            cost_in_days REAL NULL,
+            cost REAL NULL,
+            currency_code TEXT NOT NULL,
+            priority INTEGER NOT NULL,
+            status_id INTEGER NOT NULL,
+            status_name TEXT NOT NULL,
+            completion_percentage REAL NOT NULL,
+            is_archived INTEGER NOT NULL,
+            record_version INTEGER NOT NULL,
+            is_pending INTEGER NOT NULL DEFAULT 0,
+            cached_at TEXT NOT NULL,
+            PRIMARY KEY (employee_id, task_id)
+        );
+        CREATE INDEX IF NOT EXISTS ix_task_cache_employee_project ON task_cache(employee_id, project_id, is_archived);
+        CREATE TABLE IF NOT EXISTS status_cache (
+            employee_id INTEGER NOT NULL,
+            status_id INTEGER NOT NULL,
+            status_name TEXT NOT NULL,
+            completion_percentage REAL NOT NULL,
+            is_active INTEGER NOT NULL,
+            cached_at TEXT NOT NULL,
+            PRIMARY KEY (employee_id, status_id)
+        );
         CREATE TABLE IF NOT EXISTS cache_metadata (
             key TEXT PRIMARY KEY NOT NULL,
             value TEXT NOT NULL
@@ -33,6 +82,8 @@ public sealed class SqliteLocalStore(SqliteOptions options) : IOutboxStore
         await using var command = connection.CreateCommand();
         command.CommandText = Schema;
         await command.ExecuteNonQueryAsync(cancellationToken);
+        await EnsureColumnAsync(connection, "outbox", "employee_id", "INTEGER NULL", cancellationToken);
+        await EnsureColumnAsync(connection, "outbox", "base_version", "INTEGER NULL", cancellationToken);
     }
 
     public async Task EnqueueAsync(SyncOperation operation, CancellationToken cancellationToken)
@@ -117,6 +168,9 @@ public sealed class SqliteLocalStore(SqliteOptions options) : IOutboxStore
 
     private async Task<SqliteConnection> OpenAsync(CancellationToken cancellationToken)
     {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(options.Path));
+        if (!string.IsNullOrWhiteSpace(directory))
+            Directory.CreateDirectory(directory);
         var builder = new SqliteConnectionStringBuilder
         {
             DataSource = options.Path,
@@ -126,5 +180,20 @@ public sealed class SqliteLocalStore(SqliteOptions options) : IOutboxStore
         var connection = new SqliteConnection(builder.ConnectionString);
         await connection.OpenAsync(cancellationToken);
         return connection;
+    }
+
+    private static async Task EnsureColumnAsync(SqliteConnection connection, string table, string column, string declaration, CancellationToken cancellationToken)
+    {
+        await using var check = connection.CreateCommand();
+        check.CommandText = $"PRAGMA table_info({table});";
+        await using var reader = await check.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                return;
+        }
+        await using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {declaration};";
+        await alter.ExecuteNonQueryAsync(cancellationToken);
     }
 }

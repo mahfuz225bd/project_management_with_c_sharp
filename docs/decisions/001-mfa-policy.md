@@ -1,17 +1,15 @@
-# ADR 001: Mandatory TOTP MFA for All Users
+# ADR 001: TOTP MFA Policy (Superseded)
 
 ## Status
-Approved
+Superseded by the owner on 2026-11-23. TOTP MFA is not part of the current application.
 
 ## Context
-The application requires a consistent strong sign-in policy for both approved account roles. The supplied central schema has no MFA storage, enrollment, recovery-code or verification state.
+An earlier decision required TOTP for the two application roles. The owner has since withdrawn that requirement.
 
-## Decision
-Require time-based one-time password (TOTP) MFA for all accounts with either approved role: `Administrator` and `Employee`.
+## Superseding decision
+Use the existing username/password flow with secure password hashing, account lockout, role/object authorization, and revocable server sessions. Do not enroll, request, persist, or verify TOTP codes.
 
-## Consequences and implementation status
+## Consequences
 
-- Enrollment and recovery flows must be designed before an account is treated as production-ready. Never store or log plaintext MFA seeds or recovery codes.
-- Persisting encrypted MFA secrets, enrollment state and hashed, single-use recovery codes requires a separately approved schema migration.
-- Bootstrap must establish MFA safely; do not silently create an account that bypasses the policy.
-- This policy is approved, but the current application scaffold does not implement full MFA enrollment or recovery and is not production-ready.
+- The superseding decision does not authorize weakening password hashing, lockout, session revocation, or API authorization.
+- The authentication migration must not create MFA columns, secrets, or recovery-code tables.

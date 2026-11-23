@@ -24,7 +24,9 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
                `country/region` AS CountryRegion,
                notes AS Notes,
                username AS Username,
-               password_hash AS PasswordHash
+               password_hash AS PasswordHash,
+               role AS Role,
+               is_enabled AS IsEnabled
         FROM employees
         """;
 
@@ -44,11 +46,26 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
         return row is null ? null : Map(row);
     }
 
+    public async Task<IReadOnlyList<Employee>> GetActiveAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+        var rows = await connection.QueryAsync<EmployeeRow>(new CommandDefinition($"{SelectColumns} WHERE is_enabled = TRUE ORDER BY first_name, last_name;", cancellationToken: cancellationToken));
+        return rows.Select(Map).ToArray();
+    }
+
     public async Task<bool> ExistsAsync(int employeeId, CancellationToken cancellationToken)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         var result = await connection.ExecuteScalarAsync<int>(
             new CommandDefinition("SELECT EXISTS(SELECT 1 FROM employees WHERE employee_id = @employeeId);", new { employeeId }, cancellationToken: cancellationToken));
+        return result == 1;
+    }
+
+    public async Task<bool> IsEnabledAsync(int employeeId, CancellationToken cancellationToken)
+    {
+        await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+        var result = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT EXISTS(SELECT 1 FROM employees WHERE employee_id = @employeeId AND is_enabled = TRUE);", new { employeeId }, cancellationToken: cancellationToken));
         return result == 1;
     }
 
@@ -65,10 +82,10 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
         const string sql = """
             INSERT INTO employees
                 (employee_id, first_name, last_name, email, job_title, business_phone, home_phone, mobile_phone,
-                 address, city, `state/province`, `zip/postal_code`, `country/region`, notes, username, password_hash)
+                 address, city, `state/province`, `zip/postal_code`, `country/region`, notes, username, password_hash, role, is_enabled)
             VALUES
                 (@EmployeeId, @FirstName, @LastName, @Email, @JobTitle, @BusinessPhone, @HomePhone, @MobilePhone,
-                 @Address, @City, @StateProvince, @ZipPostalCode, @CountryRegion, @Notes, @Username, @PasswordHash);
+                 @Address, @City, @StateProvince, @ZipPostalCode, @CountryRegion, @Notes, @Username, @PasswordHash, @Role, @IsEnabled);
             """;
         await connection.ExecuteAsync(new CommandDefinition(sql, Parameters(employee), cancellationToken: cancellationToken));
     }
@@ -136,7 +153,9 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
         employee.Profile.CountryRegion,
         employee.Profile.Notes,
         employee.Username,
-        employee.PasswordHash
+        employee.PasswordHash,
+        Role = employee.Role.ToString(),
+        employee.IsEnabled
     };
 
     private static Employee Map(EmployeeRow row) => new(
@@ -159,7 +178,8 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
         },
         row.Username,
         row.PasswordHash,
-        row.EmployeeId == Employee.ReservedAdministratorId ? UserRole.Administrator : UserRole.Employee);
+        Enum.TryParse<UserRole>(row.Role, ignoreCase: true, out var role) ? role : UserRole.Employee,
+        row.IsEnabled);
 
     private sealed class EmployeeRow
     {
@@ -179,5 +199,7 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
         public string? Notes { get; init; }
         public required string Username { get; init; }
         public required string PasswordHash { get; init; }
+        public required string Role { get; init; }
+        public bool IsEnabled { get; init; }
     }
 }

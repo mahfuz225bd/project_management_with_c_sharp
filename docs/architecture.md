@@ -11,7 +11,7 @@ WinUI 3 desktop client
            │ HTTPS
            ▼
 ASP.NET Core API
-  ├─ authentication and MFA
+  ├─ username/password authentication and revocable sessions
   ├─ role and object authorization
   ├─ validation and use cases
   └─ audit and synchronization boundaries
@@ -39,7 +39,7 @@ Current MySQL persistence uses Dapper with MySqlConnector; the server does not u
 
 ## Current implementation versus target
 
-The current client has an accessible shell with dashboard, profile, project, task, sync and settings navigation states. The API has health, bootstrap and a credential-first/MFA-gated sign-in boundary; it does not issue a session before the approved TOTP design exists. The initial administrator role is derived from the reserved database employee ID 0; account status and MFA metadata are not represented in the original central schema and require approved migrations for persistent production use. Local persistence creates only an `outbox` and `cache_metadata`; it does not claim full offline cache or synchronization.
+The current client has an accessible shell with dashboard, profile, project, task, sync and settings navigation states. The API exposes health, bootstrap, username/password sign-in, and revocable JWT sessions. The reserved employee ID 0 maps to Administrator unless an explicit role is available. The inspected XAMPP database has not applied the account-state/session migration required by the API. Local persistence includes a scoped cache and outbox; full offline support remains limited and gated.
 
 Do not claim the target architecture is implemented until its security, accessibility, data-integrity and end-to-end acceptance tests pass. See [requirements.md](./requirements.md), [Database Schema.md](./Database%20Schema.md), and [synchronization.md](./synchronization.md).
 

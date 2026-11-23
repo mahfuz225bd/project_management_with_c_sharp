@@ -1,10 +1,8 @@
 using System.Text.Json.Serialization;
-using ProjectManagement.Application.Abstractions;
 using ProjectManagement.Application.Services;
 using ProjectManagement.Server.Endpoints;
 using ProjectManagement.Server.Infrastructure;
 using ProjectManagement.Server.Middleware;
-using ProjectManagement.Server.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,9 +14,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddServerInfrastructure(builder.Configuration);
 builder.Services.AddScoped<AuthorizationService>();
-builder.Services.AddScoped<ProfileService>();
-builder.Services.AddScoped<BootstrapService>();
-builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+builder.Services.AddScoped<ProjectService>();
+builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<ProjectConfigurationService>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -28,7 +26,11 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 
 app.MapHealthEndpoints();
-app.MapAuthEndpoints();
+app.MapProjectEndpoints();
+app.MapTaskEndpoints();
+app.MapProjectConfigurationEndpoints();
+app.MapEmployeeDirectoryEndpoints();
+app.MapSynchronizationEndpoints();
 
 app.Run();
 

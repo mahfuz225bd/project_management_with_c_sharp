@@ -19,7 +19,8 @@ public sealed class Employee
         EmployeeProfile profile,
         string username,
         string passwordHash,
-        UserRole role)
+        UserRole role,
+        bool isEnabled = true)
     {
         if (employeeId < ReservedAdministratorId)
             throw new DomainValidationException("Employee ID cannot be negative.");
@@ -36,6 +37,7 @@ public sealed class Employee
         Username = username.Trim();
         PasswordHash = passwordHash;
         Role = role;
+        IsEnabled = isEnabled;
     }
 
     public int EmployeeId { get; }
@@ -43,6 +45,7 @@ public sealed class Employee
     public string Username { get; private set; }
     public string PasswordHash { get; private set; }
     public UserRole Role { get; private set; }
+    public bool IsEnabled { get; private set; }
 
     public void UpdateProfile(EmployeeProfile profile)
     {
@@ -67,4 +70,6 @@ public sealed class Employee
     }
 
     public void ChangeRole(UserRole role) => Role = role;
+
+    public void SetEnabled(bool isEnabled) => IsEnabled = isEnabled;
 }

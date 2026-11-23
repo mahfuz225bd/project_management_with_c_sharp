@@ -54,7 +54,7 @@ Obtain explicit owner approval for each policy below. The defaults are recommend
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Offline sign-in             | Require a live connection for sign-in initially; consider a narrowly time-limited offline unlock only after a threat review                                      | Offline unlock delays disablement and revocation. If approved, define maximum period, local proof protection, device trust and failed-attempt handling.                                                                                           |
 | Cached records              | Cache only the signed-in employee's own profile and only other records expressly authorized by the approved permission matrix                                    | Less cache reduces device-loss exposure but limits offline usefulness.                                                                                                                                                                            |
-| Offline changes             | Confirmed minimum requirement: allow an employee to edit permitted fields in their own profile. Keep project/task changes online until permissions are approved. | The exact profile fields, validation, caching, conflict and recovery behavior still require approval before implementation. Username/password, recovery, MFA, account controls, administration and role changes should require a live connection. |
+| Offline changes             | Confirmed minimum requirement: allow an employee to edit permitted fields in their own profile. Keep project/task changes online until permissions are approved. | The exact profile fields, validation, caching, conflict and recovery behavior still require approval before implementation. Username/password, password recovery, account controls, administration and role changes should require a live connection. |
 | Conflict policy             | Detect conflicts using server-issued concurrency versions; show field-level differences and require explicit resolution for conflicting sensitive fields         | Requires version support in the authoritative schema/API. Do not use silent last-write-wins.                                                                                                                                                      |
 | Revocation                  | Revalidate account, role and authorization on every online request; deny queued operations after disablement/revocation                                          | A fully offline device cannot receive immediate revocation. Limit offline access and explain that delay to users.                                                                                                                                 |
 | Local protection and logout | Minimize and protect cached data; warn before clearing when unsynchronized operations exist                                                                      | Select and verify a supported encryption/protected-storage strategy before persisting sensitive data.                                                                                                                                             |
@@ -64,9 +64,9 @@ Project/task scope requires a separate approved authorization matrix: which reco
 
 ## 3. Authentication, authorization and revocation
 
-- First-time authentication, password recovery/change, username change, MFA enrollment/recovery, employee creation, account enable/disable/delete, role changes and administrator operations require a live API connection.
+- First-time authentication, password recovery/change, username change, employee creation, account enable/disable/delete, role changes and administrator operations require a live API connection.
 - If offline sign-in is later approved, distinguish it from online authentication and use a bounded, device-protected offline proof. Do not rely on an expired access token as an offline password substitute.
-- Never store password hashes, passwords, MFA seeds, recovery codes, raw reset tokens or server credentials in SQLite.
+- Never store password hashes, passwords, raw reset tokens or server credentials in SQLite.
 - Do not trust a cached role, employee ID or client-side access check. The API validates current identity, account status, role and object-level authorization on each request.
 - On reconnect, invalidate access to records no longer authorized. Reject queued operations that are no longer permitted and show a clear reason without discarding the user's data.
 - The current application reserves database employee ID 0 for the initial administrator. Derive that role only from the server's database result after successful authentication; never accept an employee ID or role supplied by the client as authority.
@@ -74,7 +74,7 @@ Project/task scope requires a separate approved authorization matrix: which reco
 
 ## 4. Data cache and initial download
 
-An online sign-in and successful MFA challenge may be followed by a server-authorized download, subject to the approved cache policy:
+An online username/password sign-in may be followed by a server-authorized download, subject to the approved cache policy:
 
 1. Authenticate and establish the server identity.
 2. Read current account status and permissions from the server.
@@ -189,7 +189,7 @@ Every endpoint must use HTTPS and enforce authentication, current authorization,
 - Use transactions where multiple writes must succeed together.
 - Server timestamps are authoritative receipt/acceptance times; client times are informational only.
 - Audit sign-in/sync outcomes, accepted/rejected operations, conflicts and resolutions as approved.
-- Never log passwords, tokens, MFA seeds, raw recovery codes or complete sensitive payloads.
+- Never log passwords, tokens, or complete sensitive payloads.
 - Restrict audit access and define retention before adding audit storage.
 
 ## 12. Verification plan
@@ -222,7 +222,7 @@ Before calling synchronization complete, test:
 
 - Offline, syncing, pending, conflict and failure states are announced accessibly and operable by keyboard.
 - The UI distinguishes local save from server acceptance.
-- No password, MFA secret, token, or sensitive payload appears in logs or SQLite cache.
+- No password, token, or sensitive payload appears in logs or SQLite cache.
 - Device logout/cache cleanup warns before any pending operation could be lost.
 
 ## 13. Current implementation status

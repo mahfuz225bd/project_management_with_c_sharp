@@ -25,7 +25,7 @@ When requirements conflict:
 - The owner must approve **each proposed database/schema modification before it is applied**. Prepare a migration proposal and explain its purpose, impact, data migration, rollback, and compatibility first.
 - If a requirement cannot safely be implemented with the current schema, explain the gap and propose options. Do not disguise the gap with a client-side workaround.
 
-The schema documents three tables: `employees`, `projects`, and `tasks`. It defines unique `employees.username` and `employees.email`, a `password_hash` field, and the stated foreign keys. It does **not** specify an account role, account enabled/disabled state, email verification, MFA state, login lockout metadata, audit-log table, sync version, or allowed values for numeric `priority` and `status` fields. The `tasks.assigned_to` relationship is not explicitly defined. Treat these as genuine gaps; see [Database Schema.md](./Database%20Schema.md).
+The schema documents three tables: `employees`, `projects`, and `tasks`. It defines unique `employees.username` and `employees.email`, a `password_hash` field, and the stated foreign keys. It does **not** specify an account role, account enabled/disabled state, email verification, login lockout metadata, audit-log table, sync version, or allowed values for numeric `priority` and `status` fields. The `tasks.assigned_to` relationship is not explicitly defined. Treat these as genuine gaps; see [Database Schema.md](./Database%20Schema.md).
 
 ## 3. Confirmed product requirements
 
@@ -91,18 +91,16 @@ An employee may view and edit all of the following fields belonging to their own
 - `username` (through the dedicated username-change flow)
 - Password (through the dedicated password-change flow; do not treat it as a normal profile text field)
 
-An employee cannot change `employee_id`, their role, account status, lockout state, MFA enforcement policy, security metadata, or another user's information. Administrators can manage employee profile fields and account controls.
+An employee cannot change `employee_id`, their role, account status, lockout state, security metadata, or another user's information. Administrators can manage employee profile fields and account controls.
 
 The original database includes unusual column names containing `/`, such as `state/province`, `zip/postal_code`, and `country/region`. Preserve them exactly and quote them correctly for MySQL. Do not rename them for convenience without explicit approval.
 
-### 3.5 Password recovery and multi-factor authentication
+### 3.5 Password recovery and authentication
 
 - Support both administrator-initiated password reset and email-based password recovery.
-- Implement multi-factor authentication (MFA/2FA) capability.
-- Use time-based one-time passwords (TOTP) as the approved MFA method, with recovery codes designed as a secure recovery path. Evaluate usability and recovery implications before implementation.
 - Never email or display a user's existing password. Reset flows issue a short-lived, single-use reset action/token or a securely delivered one-time temporary credential that must be changed immediately; prefer reset links/codes over sending passwords.
 - Email delivery provider has not been selected. Use an email-sender abstraction and externalized configuration/secrets. Do not hard-code provider credentials.
-- **Approved decision:** TOTP MFA is mandatory for both initial roles, as recorded in [ADR 001](./decisions/001-mfa-policy.md). Do not reopen this policy without owner direction. Enrollment, recovery codes, secret protection, migration and rollout still need a safe implementation plan.
+- **Owner decision (2026-11-23):** use username/password authentication only. Preserve secure password hashing, account lockout, role/object authorization, and revocable sessions. No second-factor, authenticator, enrollment, or recovery-code workflow is part of the application.
 - **Schema gate:** `employees.email` is unique, but ownership verification is not represented in the supplied schema. Email recovery needs a safe verification flow. Propose any needed schema changes and obtain approval before adding columns/tables or running migrations.
 
 ### 3.6 Security baseline
@@ -111,7 +109,7 @@ Apply secure defaults and use current Microsoft/.NET and OWASP guidance. At mini
 
 - Never store or log plaintext passwords.
 - Use a well-reviewed, versioned password hashing implementation (prefer the supported ASP.NET Core Identity password hasher unless a documented security/compatibility reason justifies another maintained implementation). Use per-password salts and appropriate work factors.
-- Never expose `password_hash`, password reset secrets, MFA secrets, refresh tokens, or other credentials to the client or logs.
+- Never expose `password_hash`, password reset secrets, refresh tokens, or other credentials to the client or logs.
 - Use parameterized database access and safe ORM/query patterns.
 - Validate input on both client and server. Client validation is for usability; server validation is authoritative.
 - Enforce authorization on every protected backend operation and every object identifier supplied by a client.
@@ -121,7 +119,7 @@ Apply secure defaults and use current Microsoft/.NET and OWASP guidance. At mini
 - Store desktop secrets/tokens using an appropriate Windows-protected credential store/DPAPI-backed mechanism. Do not put secrets in source code, plain-text config, command history, Git, or the local database without an explicit security design.
 - Protect local cached personal information at rest. Minimize what is cached and explain the device-loss implications.
 - Use least privilege for database/service accounts. The WinUI client must not contain MySQL administrator credentials or connect directly to the production MySQL server.
-- Add security-relevant audit events without recording passwords, raw reset tokens, MFA seeds, or other secrets.
+- Add security-relevant audit events without recording passwords, raw reset tokens, or other secrets.
 - Design safe error messages that do not reveal whether arbitrary usernames/emails exist during authentication or recovery.
 - Keep dependencies supported and patched; verify package health, licensing, compatibility, and release status before adoption.
 
@@ -140,7 +138,7 @@ The app must support multiple computers, a central MySQL database, and offline c
                            │ HTTPS API
 ┌──────────────────────────▼─────────────────────────┐
 │ ASP.NET Core backend/API                            │
-│ - authentication and MFA                             │
+│ - username/password authentication                   │
 │ - role/object-level authorization                    │
 │ - validation and business rules                      │
 │ - audit logging                                      │
@@ -172,7 +170,7 @@ Important architecture rules:
 Offline support is required, but the exact security and synchronization rules are not yet specified. During the architecture phase, present a clear offline policy for approval. Address all of these points:
 
 - Can a previously authenticated employee sign in while completely offline? If yes, for how long after the last successful online authentication, and how is the cached sign-in proof protected on that device?
-- A first-time sign-in, password recovery, username change, password change, MFA enrollment/recovery, account creation, account disable/delete, role change, and administrator user-management actions should normally require a live server connection. Explain any exception before proposing it.
+- A first-time sign-in, password recovery, username change, password change, account creation, account disable/delete, role change, and administrator user-management actions should normally require a live server connection. Explain any exception before proposing it.
 - Which employee/project/task data may be cached on each device? Apply least privilege and account-specific filtering.
 - Which edits may be made offline? The confirmed minimum is an employee editing their own profile fields. Project/task offline edit permissions remain undecided until the project/task permission matrix is approved.
 - How are pending operations stored, retried, deduplicated, and acknowledged? Use idempotent operation identifiers and transactional outbox processing. Never silently discard queued changes.
@@ -242,10 +240,10 @@ Propose a coherent navigation structure for two experiences:
 
 **Employee experience** (initial proposal):
 
-- Sign in / MFA challenge.
+- Username/password sign-in.
 - Employee home/dashboard.
 - My profile.
-- Account & security (username, password, MFA, recovery options, active sessions where supported).
+- Account & security (username, password, recovery options, active sessions where supported).
 - My projects.
 - My tasks.
 - Sync/offline status.
@@ -268,7 +266,7 @@ These are proposed navigation areas, not permission decisions. Validate each wit
 
 The owner wants audit history and backup/export capability. Design and propose:
 
-- Audit records for sign-in success/failure, account creation, profile changes, username changes, password reset initiation/completion, MFA events, role/status changes, account deletion, project/task changes, administrative operations, and synchronization conflict resolution.
+- Audit records for sign-in success/failure, account creation, profile changes, username changes, password reset initiation/completion, role/status changes, account deletion, project/task changes, administrative operations, and synchronization conflict resolution.
 - Audit entries should identify the authenticated actor, target record, action, timestamp, outcome, and an appropriate before/after summary. Never record secrets. Restrict audit access to administrators and prevent ordinary users from altering audit history.
 - For offline edits, preserve a client operation ID and local event time, but have the server record the authoritative receipt/acceptance time. Clearly distinguish the two timestamps.
 - Export only data the requester is authorized to access. Protect exported files and make sensitive exports auditable.
@@ -347,7 +345,7 @@ Start by reading both project knowledge files completely enough to understand th
 3. **Architecture proposal:** desktop/API/MySQL/SQLite design, deployment options for LAN and internet, offline design, security boundaries, and package choices.
 4. **Authorization matrix:** role × resource × action matrix for employees, administrators, projects, tasks, audit, exports, and system operations.
 5. **Offline policy proposal:** offline login, cached records, allowable offline edits, queue/retry, conflict resolution, revocation, and sync UX.
-6. **Authentication/MFA proposal:** password hashing, account lockout, email recovery, implementation of the already-approved mandatory TOTP policy, session policy, and bootstrap administrator process.
+6. **Authentication proposal:** password hashing, account lockout, email recovery, session policy, and bootstrap administrator process.
 7. **Accessibility plan:** control patterns, screen-reader/keyboard requirements, theme/text scaling, and manual test plan.
 8. **Risk register:** data-loss, duplicate/ambiguous email, credential theft, offline revocation, sync conflicts, account deletion, schema compatibility, and deployment risks.
 9. **Phased implementation plan:** milestones, dependencies, acceptance criteria, and test strategy.
@@ -359,7 +357,6 @@ Start by reading both project knowledge files completely enough to understand th
 - Choosing the final project/task employee permission matrix.
 - Finalizing offline authentication and offline edit policy.
 - Finalizing conflict-resolution rules.
-- Implementing the approved MFA policy, including enrollment, recovery and required schema changes.
 - Selecting and configuring the production email provider.
 - Selecting permanent-delete and data-retention behaviour.
 - Choosing final deployment/hosting/packaging model where it affects the owner's environment or cost.
@@ -374,7 +371,7 @@ Suggested phases:
 
 1. **Environment/scaffold:** verify Windows SDK, .NET SDK, WinUI templates/CLI, VS Code tooling, Git, and required runtimes; scaffold the solution; confirm clean build/run without Visual Studio.
 2. **Architecture foundations:** domain/application boundaries, configuration, dependency injection, logging, API health check, local database creation/migrations, and developer documentation.
-3. **Backend identity/security:** administrator bootstrap, sign-in, authorization, lockout, password hashing, MFA, recovery abstractions, and secure session/token lifecycle.
+3. **Backend identity/security:** administrator bootstrap, username/password sign-in, authorization, lockout, password hashing, recovery abstractions, and secure session/token lifecycle.
 4. **Accessible shell:** navigation, theme handling, keyboard/focus behaviour, screen-reader semantics, loading/empty/error states, and sign-in screens.
 5. **Employee/account workflows:** administrator account management and employee self-service profile/username/password changes.
 6. **Projects and tasks:** implement only after the owner approves permission rules, enum meanings, and unresolved schema relationships.
@@ -399,7 +396,7 @@ Create a traceable test matrix against requirements. At minimum verify:
 - Employees cannot change role, employee ID, account status, lockout, or security fields.
 - Employees can change their username securely and the change respects username uniqueness.
 - Passwords are securely hashed; no plaintext password/hash/secret appears in UI, API responses, logs, or exports.
-- Account recovery, MFA, lockout, session expiration, logout, and token revocation work as approved.
+- Account recovery, lockout, session expiration, logout, and token revocation work as approved.
 - Administrators have the approved account-management permissions.
 - The last active administrator cannot be accidentally removed/demoted/deactivated.
 - Account deletion handles related project/task records according to the approved policy and is audited.

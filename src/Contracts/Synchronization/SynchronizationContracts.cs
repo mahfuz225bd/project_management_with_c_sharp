@@ -15,6 +15,8 @@ public sealed record SyncOperationRequest
     public required string Payload { get; init; }
 
     public required DateTimeOffset ClientCreatedAt { get; init; }
+
+    public required long BaseVersion { get; init; }
 }
 
 /// <summary>Safe result for an individual synchronization operation.</summary>
@@ -29,3 +31,16 @@ public sealed record SyncStatusResponse(
     int PendingCount,
     DateTimeOffset? LastSuccessfulSyncAt,
     string? LastError);
+
+/// <summary>Offline-safe employee Task-status operation submitted once connectivity returns.</summary>
+public sealed record SyncTaskStatusRequest
+{
+    public required Guid OperationId { get; init; }
+    public required int TaskId { get; init; }
+    public required int StatusId { get; init; }
+    public required long BaseVersion { get; init; }
+    public required DateTimeOffset ClientCreatedAt { get; init; }
+}
+
+/// <summary>Idempotent server receipt for an offline Task-status operation.</summary>
+public sealed record SyncTaskStatusResponse(Guid OperationId, string Status, int TaskId, long RecordVersion, string? Message);

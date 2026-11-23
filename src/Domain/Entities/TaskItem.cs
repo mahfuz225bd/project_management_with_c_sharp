@@ -1,17 +1,21 @@
 namespace ProjectManagement.Domain.Entities;
 
-/// <summary>Task data mapped to the existing schema; AssignedTo remains an opaque integer by design.</summary>
+/// <summary>Authoritative task aggregate. EmployeeId is the creator; AssignedTo is the responsible employee.</summary>
 public sealed record TaskItem(
     int TaskId,
     int ProjectId,
     string Title,
-    int? Priority,
-    int? Status,
+    int Priority,
+    int Status,
     decimal? Cost,
     decimal? CostInDays,
-    decimal? PercentageOfCompletion,
-    int? AssignedTo,
+    decimal PercentageOfCompletion,
+    int AssignedTo,
     string? Description,
     DateOnly? StartDate,
     DateOnly? DueDate,
-    int? EmployeeId);
+    int EmployeeId,
+    bool IsArchived,
+    DateTimeOffset? ArchivedAt,
+    int? ArchivedByEmployeeId,
+    long RecordVersion);

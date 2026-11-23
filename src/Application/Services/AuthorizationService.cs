@@ -13,6 +13,12 @@ public sealed class AuthorizationService
 
     public static bool CanManageAccounts(UserRole actorRole) => actorRole == UserRole.Administrator;
 
-    /// <summary>Returns false until the owner approves the unresolved project/task matrix.</summary>
-    public static bool CanAccessProjectsOrTasks(UserRole actorRole) => false;
+    public static bool CanAccessProjectsOrTasks(UserRole actorRole) => actorRole is UserRole.Administrator or UserRole.Employee;
+
+    public static bool CanManageProjects(UserRole actorRole) => actorRole == UserRole.Administrator;
+
+    public static bool CanManageTasks(UserRole actorRole) => actorRole == UserRole.Administrator;
+
+    public static bool CanUpdateAssignedTaskStatus(UserRole actorRole, int actorEmployeeId, int assignedEmployeeId) =>
+        actorRole == UserRole.Administrator || actorEmployeeId == assignedEmployeeId;
 }

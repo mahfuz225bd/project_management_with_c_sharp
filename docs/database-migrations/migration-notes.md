@@ -14,7 +14,6 @@ The current product needs security and operational capabilities not stored in th
 
 - Supporting additional role assignment beyond the current reserved `employee_id = 0` initial-administrator convention.
 - Account enable/disable and lockout state.
-- MFA enrollment state, encrypted TOTP secret storage and one-time recovery codes.
 - Password recovery/session revocation mechanisms.
 - Security/audit event retention.
 - Synchronization operation idempotency and optimistic concurrency/versioning.

@@ -16,14 +16,12 @@ The WinUI project currently targets `net10.0-windows10.0.26100.0`; its project f
 
 ## Local development
 
-1. Review [Database Schema.md](./Database%20Schema.md) and [db/project_management_db.sql](../db/project_management_db.sql). The SQL is for a clean install only and contains no security extensions.
-2. Create a least-privilege development database/user. Do not use the MySQL root account for the API.
-3. Configure the API's MySQL connection string, JWT issuer/audience/key and one-time bootstrap secret using ignored local `.env` for development or a secure configuration provider. Do not put administrator credentials or profile data in `.env`.
-4. Create the initial administrator through `POST /api/auth/bootstrap` over HTTPS. Supply the profile, username, and password in the request body; the API hashes the password and creates the reserved database row with `employee_id = 0`. Bootstrap succeeds only when the employees table is empty. The account ID convention does not add a role column to the schema and is not a substitute for complete production identity controls.
-5. Start the API using the configured development launch profile. The desktop currently expects `https://localhost:7247`; confirm the launch URL before running.
-6. Run `dotnet restore ProjectManagement.slnx`, `dotnet build ProjectManagement.slnx`, and `dotnet test ProjectManagement.slnx`.
+1. Review [Database Schema.md](./Database%20Schema.md) and [db/project_management_db.sql](../db/project_management_db.sql). The SQL is for a clean install only.
+2. Configure the API's MySQL connection string using an ignored local `.env` for development or a secure configuration provider. Do not put administrator credentials or profile data in `.env`.
+3. Start the API using the configured development launch profile. It currently listens on `https://localhost:7051` and `http://localhost:5206`.
+4. Run `dotnet restore ProjectManagement.slnx`, `dotnet build ProjectManagement.slnx`, and `dotnet test ProjectManagement.slnx`.
 
-The current code is a scaffold; a successful build does not mean login, role persistence, MFA enrollment, all management workflows, offline synchronization, packaging or production deployment are complete.
+The login feature, API authentication, and endpoint authorization are intentionally removed at the owner's direction for temporary development. All API callers are assigned the reserved Administrator actor (employee ID 0), so all project/task/employee data and administrative operations are exposed to anyone who can reach the API. Bind it only to an isolated trusted development machine. Do not deploy or expose it to a LAN or the internet until authentication and authorization are reimplemented. Existing employee records and password hashes remain in the database; no migration deletes them.
 
 ## Production topics requiring an approved runbook
 

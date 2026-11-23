@@ -39,7 +39,7 @@ The SQL defines unique constraints named `uq_employees_username` and `uq_employe
 
 The user-entered password is not stored; the trusted backend stores a non-null password hash in `password_hash`. Employee names, email, job title, username, and password hash are required. The other employee profile/contact fields are nullable. No defaults are defined.
 
-The schema does not include account roles, account enablement, lockout state, MFA, email verification, audit history, or synchronization versions. The required unique columns `username` and `email` cannot be `NULL`; MySQL may permit multiple `NULL` values for any future nullable unique column.
+The schema does not include account roles, account enablement, lockout state, email verification, audit history, or synchronization versions. The current application uses username/password authentication and does not require or support an additional authentication factor. The required unique columns `username` and `email` cannot be `NULL`; MySQL may permit multiple `NULL` values for any future nullable unique column.
 
 ### 1.2 `projects`
 
@@ -101,7 +101,7 @@ It is safe to use as an initial schema on a new database. `CREATE TABLE IF NOT E
 - Passwords must be hashed by the trusted backend; `password_hash` must never be returned to the desktop client or written to logs.
 - The database enforces username and email uniqueness. The API must handle duplicate-key errors safely.
 - The supplied schema has no role column or role table. The current application convention reserves `employees.employee_id = 0` for its sole initial administrator; all other employee IDs map to `Employee`. This is an application convention, not a MySQL role constraint. Bootstrap inserts ID 0 explicitly, and existing databases are not automatically migrated.
-- Account status, lockout, MFA enrollment/secrets, recovery tokens, refresh/session revocation, audit records, and synchronization concurrency/idempotency are not stored in these three tables.
+- Account status, lockout, password-reset tokens, session revocation, audit records, and synchronization concurrency/idempotency are not stored in these three tables.
 - Priority/status values, currency, defaults, and delete/cascade rules remain unspecified. Required fields are exactly those marked `NOT NULL` in this document and in the clean-install SQL.
 - Preserve the slash-containing names exactly and quote them as MySQL identifiers: `` `state/province` ``, `` `zip/postal_code` ``, `` `country/region` ``.
 

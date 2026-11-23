@@ -6,7 +6,7 @@
 
 This document describes only `db/project_management_local_db.sql`. That file is a **proposed local schema**, not a production-ready cache and not an implementation approval. It contains profile/project/task cache tables and a pending-profile-change queue. It is separate from the central MySQL schema described in [Database Schema.md](./Database%20Schema.md); neither file should be treated as the schema for the other database. The local data and offline-edit policies remain subject to owner approval in [synchronization.md](./synchronization.md).
 
-The current C# `Infrastructure.OfflineStore` implementation is narrower: it creates an `outbox` table and a `cache_metadata` table. It does not create the cache tables or `pending_profile_changes` table defined in the SQL proposal. Keep that difference explicit; do not assume the script has been applied or the proposed behavior works.
+The current C# `Infrastructure.SqliteLocalStore` creates a narrower, versioned local schema at runtime: `outbox`, `cache_metadata`, `project_cache`, `task_cache`, and `status_cache`. It intentionally does not use this proposal's `employees_cache` or `pending_profile_changes` tables. The implemented offline flow is limited to an authenticated Employee queuing a status update for their own assigned Task; Project/Task metadata and administrative configuration remain online-only.
 
 SQLite is device-local and never authoritative. The desktop client must never connect directly to central MySQL.
 
@@ -102,7 +102,7 @@ This table is also created by the current `OfflineStore` code.
 
 ## Security and integrity requirements
 
-- Never store passwords, password hashes, MFA secrets, recovery codes, tokens or server credentials in SQLite.
+- Never store passwords, password hashes, reset tokens, access tokens or server credentials in SQLite.
 - Do not treat cached identity, role or permissions as authoritative.
 - Protect personal cache and queued payloads at rest before using real employee data.
 - Write a local data change and its outbox operation in one SQLite transaction.
@@ -112,4 +112,4 @@ This table is also created by the current `OfflineStore` code.
 
 ## SQL and implementation gap
 
-The local SQL script is not a migration and does not match the current C# `OfflineStore` schema in full. The C# implementation creates `outbox` and `cache_metadata`; the SQL proposal creates the cache tables and `pending_profile_changes` (plus `cache_metadata`), but not `outbox`. Neither defines encryption, server sync, retry, authorization, conflict handling or safe account revocation. Do not apply the proposed cache schema to devices containing real personal data until the policies, migration/versioning approach and at-rest protection are approved and tested.
+The local SQL script is not a migration and does not match the current C# schema in full. The C# implementation owns its local schema upgrade, uses a durable outbox, retry state, server-issued record versions, and conflict status for approved Task-status synchronization. It does not yet provide SQLite at-rest encryption, offline sign-in, profile caching, arbitrary Project/Task offline editing, or a general conflict-resolution UI. Do not cache real sensitive production data until an at-rest protection approach has been approved and tested.
