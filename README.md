@@ -20,12 +20,48 @@ dotnet restore ProjectManagement.slnx
 dotnet build ProjectManagement.slnx
 dotnet test ProjectManagement.slnx
 dotnet run --project src/Server/Server.csproj
+```
+
+```powershell
+dotnet run --project src/Desktop/Desktop.csproj
+```
+
+Live Preview:
+
+```powershell
+dotnet restore ProjectManagement.slnx
+dotnet build ProjectManagement.slnx
+dotnet test ProjectManagement.slnx
+dotnet watch --project src/Server/Server.csproj
+```
+
+```powershell
 dotnet run --project src/Desktop/Desktop.csproj
 ```
 
 The API health check is available at `http://localhost:5206/health` in the development profile. OpenAPI is available at `/openapi/v1.json` when the API runs in Development. The desktop defaults to an unpackaged, self-contained Windows App SDK launch for VS Code/.NET CLI use. The login feature, API authentication, and endpoint authorization are currently removed for temporary development. **Every caller has Administrator-level access to employee, project, task, audit, and synchronization APIs. Do not expose the API beyond an isolated trusted development machine.** Employee records and stored password hashes remain in MySQL; no data was deleted.
 
-For a combined local API + desktop run, start MySQL in the XAMPP Control Panel, configure `MySql:ConnectionString` using Development settings, environment variables, or .NET User Secrets, then run `.\scripts\Start-Development.ps1` from PowerShell. The script reuses an already healthy API, refuses to select a random port if another process owns the configured port, and starts the desktop only after `/health/ready` confirms the central database connection. It never prints the connection string. `PROJECT_MANAGEMENT_API_URL` may override the URL; the script binds the API to that same address.
+For local Development, do not put database credentials in `appsettings*.json`. The API already has a .NET User Secrets identity. From the repository root, configure the connection string once (replace the placeholder with the XAMPP MySQL account's actual settings; this value is stored outside the repository):
+
+```powershell
+dotnet user-secrets set --project src/Server/Server.csproj "MySql:ConnectionString" "Server=127.0.0.1;Port=3306;Database=project_management;User ID=root;Password=<your-local-password>;"
+```
+
+Verify that the key exists without displaying its value:
+
+```powershell
+dotnet user-secrets list --project src/Server/Server.csproj | ForEach-Object { ($_ -split '=', 2)[0].Trim() }
+```
+
+Start only one API instance. If port 7051 is occupied, inspect the owning process or reuse the existing API rather than starting a duplicate.
+
+For the combined API + desktop launcher, start XAMPP MySQL and set the User Secret above, then run:
+
+```powershell
+.\scripts\Start-Development.ps1
+```
+
+It reuses a ready API, refuses to choose a random port when the configured port is occupied, and only starts Desktop after `/health/ready` succeeds. `PROJECT_MANAGEMENT_API_URL` overrides the address consistently for both processes.
 
 To run the applications in separate terminals:
 

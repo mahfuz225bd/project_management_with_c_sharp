@@ -114,7 +114,9 @@ public sealed class ProjectService(
     private async Task<ProjectListItemResponse> ToListResponseAsync(Project project, CancellationToken cancellationToken)
     {
         var manager = await employees.GetByIdAsync(project.EmployeeId, cancellationToken) ?? throw new KeyNotFoundException("Project Manager was not found.");
-        var category = await configuration.GetCategoryAsync(project.CategoryId, cancellationToken);
+        var category = project.CategoryId is { } categoryId
+            ? await configuration.GetCategoryAsync(categoryId, cancellationToken)
+            : null;
         var status = await configuration.GetStatusAsync(project.Status, cancellationToken) ?? throw new KeyNotFoundException("Project status was not found.");
         return new ProjectListItemResponse(project.ProjectId, project.ProjectName, FullName(manager), category?.CategoryName, project.Priority, PriorityName(project.Priority), project.Status, status.StatusName, project.PercentageOfCompletion, project.CurrencyCode, project.IsArchived, project.RecordVersion);
     }
@@ -122,9 +124,11 @@ public sealed class ProjectService(
     private async Task<ProjectResponse> ToResponseAsync(Project project, CancellationToken cancellationToken)
     {
         var manager = await employees.GetByIdAsync(project.EmployeeId, cancellationToken) ?? throw new KeyNotFoundException("Project Manager was not found.");
-        var category = await configuration.GetCategoryAsync(project.CategoryId, cancellationToken) ?? throw new KeyNotFoundException("Project category was not found.");
+        var category = project.CategoryId is { } categoryId
+            ? await configuration.GetCategoryAsync(categoryId, cancellationToken)
+            : null;
         var status = await configuration.GetStatusAsync(project.Status, cancellationToken) ?? throw new KeyNotFoundException("Project status was not found.");
-        return new ProjectResponse(project.ProjectId, project.ProjectName, project.Notes, project.EmployeeId, FullName(manager), project.CategoryId, category.CategoryName, project.BeginDate, project.EndDate, project.Budget, project.BudgetInDays, project.CurrencyCode, project.Priority, PriorityName(project.Priority), project.Status, status.StatusName, project.PercentageOfCompletion, project.Location, project.IsArchived, project.ArchivedAt, project.RecordVersion);
+        return new ProjectResponse(project.ProjectId, project.ProjectName, project.Notes, project.EmployeeId, FullName(manager), project.CategoryId, category?.CategoryName, project.BeginDate, project.EndDate, project.Budget, project.BudgetInDays, project.CurrencyCode, project.Priority, PriorityName(project.Priority), project.Status, status.StatusName, project.PercentageOfCompletion, project.Location, project.IsArchived, project.ArchivedAt, project.RecordVersion);
     }
 
     private static void EnsureAdministrator(RequestActor actor)

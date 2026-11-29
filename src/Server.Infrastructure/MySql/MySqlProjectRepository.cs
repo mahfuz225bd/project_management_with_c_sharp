@@ -134,10 +134,10 @@ public sealed class MySqlProjectRepository(MySqlConnectionFactory connectionFact
         public decimal? Budget { get; init; }
         public string? Notes { get; init; }
         public int EmployeeId { get; init; }
-        public int CategoryId { get; init; }
+        public int? CategoryId { get; init; }
         public decimal PercentageOfCompletion { get; init; }
         public string? Location { get; init; }
-        public required string CurrencyCode { get; init; }
+        public string? CurrencyCode { get; init; }
         public bool IsArchived { get; init; }
         public DateTime? ArchivedAt { get; init; }
         public int? ArchivedByEmployeeId { get; init; }

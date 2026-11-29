@@ -6,6 +6,22 @@ GET {{baseUrl}}/health
 ### List Projects
 GET {{baseUrl}}/api/projects?page=1&pageSize=25
 
+### Search Employees
+GET {{baseUrl}}/api/employees?includeInactive=true&search=
+
+### Create Employee (credentials deliberately excluded)
+POST {{baseUrl}}/api/employees
+Content-Type: application/json
+
+{
+  "firstName": "Example",
+  "lastName": "Employee",
+  "email": "example.employee@example.test",
+  "jobTitle": "Developer",
+  "username": "example.employee",
+  "isEnabled": true
+}
+
 ### List shared statuses
 GET {{baseUrl}}/api/project-task-statuses
 

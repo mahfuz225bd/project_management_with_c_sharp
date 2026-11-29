@@ -41,6 +41,7 @@
                     <TextBox Header="Description" Text="{x:Bind ViewModel.ProjectDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="84" AutomationProperties.Name="Project Description" />
                     <ComboBox Header="Project Manager" ItemsSource="{x:Bind ViewModel.Employees}" DisplayMemberPath="Username" SelectedValuePath="EmployeeId" SelectedValue="{x:Bind ViewModel.ProjectManagerEmployeeId, Mode=TwoWay}" AutomationProperties.Name="Project Manager" />
                     <ComboBox Header="Category" ItemsSource="{x:Bind ViewModel.Categories}" DisplayMemberPath="CategoryName" SelectedValuePath="CategoryId" SelectedValue="{x:Bind ViewModel.CategoryId, Mode=TwoWay}" AutomationProperties.Name="Project Category" />
+                    <TextBlock Text="This legacy Project has no saved Category and/or Currency assignment. Choose active values before saving." Visibility="{x:Bind ViewModel.MissingProjectConfigurationVisibility, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                         <DatePicker Header="Start Date" Date="{x:Bind ViewModel.ProjectBeginDate, Mode=TwoWay}" AutomationProperties.Name="Project Start Date" />

@@ -67,12 +67,19 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     public Visibility TaskEditorVisibility => IsTaskEditorOpen ? Visibility.Visible : Visibility.Collapsed;
     public Visibility BusyVisibility => IsBusy ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ProjectActionVisibility => ProjectId > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility MissingProjectConfigurationVisibility => ProjectId > 0 && (CategoryId <= 0 || string.IsNullOrWhiteSpace(CurrencyCode)) ? Visibility.Visible : Visibility.Collapsed;
     public double ProjectCompletionValue => (double)ProjectCompletion;
     public double TaskCompletionValue => (double)TaskCompletion;
 
     partial void OnIsTaskEditorOpenChanged(bool value) => OnPropertyChanged(nameof(TaskEditorVisibility));
     partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(BusyVisibility));
-    partial void OnProjectIdChanged(int value) => OnPropertyChanged(nameof(ProjectActionVisibility));
+    partial void OnProjectIdChanged(int value)
+    {
+        OnPropertyChanged(nameof(ProjectActionVisibility));
+        OnPropertyChanged(nameof(MissingProjectConfigurationVisibility));
+    }
+    partial void OnCategoryIdChanged(int value) => OnPropertyChanged(nameof(MissingProjectConfigurationVisibility));
+    partial void OnCurrencyCodeChanged(string value) => OnPropertyChanged(nameof(MissingProjectConfigurationVisibility));
     partial void OnProjectCompletionChanged(decimal value) => OnPropertyChanged(nameof(ProjectCompletionValue));
     partial void OnTaskCompletionChanged(decimal value) => OnPropertyChanged(nameof(TaskCompletionValue));
     partial void OnSelectedProjectChanged(ProjectListItemResponse? value)
@@ -182,6 +189,11 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         if (ProjectId == 0)
         {
             StatusMessage = "Save the Project before adding a Task.";
+            return;
+        }
+        if (Employees.Count == 0 || Statuses.Count == 0)
+        {
+            StatusMessage = "Cannot add a Task because active Employees or Project/Task statuses did not load.";
             return;
         }
         SelectedTask = null;
@@ -337,12 +349,12 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         ProjectName = project.ProjectName;
         ProjectDescription = project.Description ?? string.Empty;
         ProjectManagerEmployeeId = project.ProjectManagerEmployeeId;
-        CategoryId = project.CategoryId;
+        CategoryId = project.CategoryId ?? 0;
         ProjectBeginDate = project.BeginDate is null ? Today : new DateTimeOffset(project.BeginDate.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         ProjectEndDate = project.EndDate is null ? Today : new DateTimeOffset(project.EndDate.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         ProjectBudget = project.Budget?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
         ProjectEffortBudget = project.BudgetInDays?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
-        CurrencyCode = project.CurrencyCode;
+        CurrencyCode = project.CurrencyCode ?? string.Empty;
         ProjectPriority = project.Priority;
         ProjectStatusId = project.StatusId;
         ProjectCompletion = project.PercentageOfCompletion;
@@ -383,7 +395,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         ProjectId = project.ProjectId;
         ProjectRecordVersion = project.RecordVersion;
         ProjectName = project.ProjectName;
-        CurrencyCode = project.CurrencyCode;
+        CurrencyCode = project.CurrencyCode ?? string.Empty;
         ProjectPriority = project.Priority;
         ProjectStatusId = project.StatusId;
         ProjectCompletion = project.PercentageOfCompletion;
@@ -440,35 +452,63 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         return Task.CompletedTask;
     }
 
-    private CreateProjectRequest CreateProjectRequest() => new()
+    private CreateProjectRequest CreateProjectRequest()
     {
-        ProjectName = ProjectName,
-        Description = string.IsNullOrWhiteSpace(ProjectDescription) ? null : ProjectDescription,
-        ProjectManagerEmployeeId = ProjectManagerEmployeeId,
-        CategoryId = CategoryId,
-        BeginDate = DateOnly.FromDateTime(ProjectBeginDate.DateTime),
-        EndDate = DateOnly.FromDateTime(ProjectEndDate.DateTime),
-        Budget = ParseMoney(ProjectBudget, "Project budget"),
-        BudgetInDays = ParseMoney(ProjectEffortBudget, "Estimated effort budget"),
-        CurrencyCode = CurrencyCode,
-        Priority = ProjectPriority,
-        StatusId = ProjectStatusId,
-        Location = string.IsNullOrWhiteSpace(ProjectLocation) ? null : ProjectLocation
-    };
+        ValidateProjectLookups();
+        return new CreateProjectRequest
+        {
+            ProjectName = ProjectName,
+            Description = string.IsNullOrWhiteSpace(ProjectDescription) ? null : ProjectDescription,
+            ProjectManagerEmployeeId = ProjectManagerEmployeeId,
+            CategoryId = CategoryId,
+            BeginDate = DateOnly.FromDateTime(ProjectBeginDate.DateTime),
+            EndDate = DateOnly.FromDateTime(ProjectEndDate.DateTime),
+            Budget = ParseMoney(ProjectBudget, "Project budget"),
+            BudgetInDays = ParseMoney(ProjectEffortBudget, "Estimated effort budget"),
+            CurrencyCode = CurrencyCode,
+            Priority = ProjectPriority,
+            StatusId = ProjectStatusId,
+            Location = string.IsNullOrWhiteSpace(ProjectLocation) ? null : ProjectLocation
+        };
+    }
 
-    private CreateTaskRequest CreateTaskRequest() => new()
+    private CreateTaskRequest CreateTaskRequest()
     {
-        TaskName = TaskName,
-        Description = string.IsNullOrWhiteSpace(TaskDescription) ? null : TaskDescription,
-        ProjectId = ProjectId,
-        AssignedEmployeeId = AssignedEmployeeId,
-        BeginDate = DateOnly.FromDateTime(TaskBeginDate.DateTime),
-        EndDate = DateOnly.FromDateTime(TaskEndDate.DateTime),
-        CostInDays = ParseMoney(TaskCostInDays, "Cost in days"),
-        Cost = ParseMoney(TaskCost, "Cost"),
-        Priority = TaskPriority,
-        StatusId = TaskStatusId
-    };
+        ValidateTaskLookups();
+        return new CreateTaskRequest
+        {
+            TaskName = TaskName,
+            Description = string.IsNullOrWhiteSpace(TaskDescription) ? null : TaskDescription,
+            ProjectId = ProjectId,
+            AssignedEmployeeId = AssignedEmployeeId,
+            BeginDate = DateOnly.FromDateTime(TaskBeginDate.DateTime),
+            EndDate = DateOnly.FromDateTime(TaskEndDate.DateTime),
+            CostInDays = ParseMoney(TaskCostInDays, "Cost in days"),
+            Cost = ParseMoney(TaskCost, "Cost"),
+            Priority = TaskPriority,
+            StatusId = TaskStatusId
+        };
+    }
+
+    private void ValidateProjectLookups()
+    {
+        if (!Employees.Any(employee => employee.EmployeeId == ProjectManagerEmployeeId && employee.IsEnabled))
+            throw new ApiException(400, "Select an active Project Manager.");
+        if (!Categories.Any(category => category.CategoryId == CategoryId && category.IsActive))
+            throw new ApiException(400, "Select an active Project Category. This legacy Project has no saved Category assignment.");
+        if (!Currencies.Any(currency => string.Equals(currency.CurrencyCode, CurrencyCode, StringComparison.OrdinalIgnoreCase) && currency.IsActive))
+            throw new ApiException(400, "Select an active Project Currency. This legacy Project has no saved Currency assignment.");
+        if (!Statuses.Any(status => status.StatusId == ProjectStatusId && status.IsActive))
+            throw new ApiException(400, "Select an active Project Status.");
+    }
+
+    private void ValidateTaskLookups()
+    {
+        if (!Employees.Any(employee => employee.EmployeeId == AssignedEmployeeId && employee.IsEnabled))
+            throw new ApiException(400, "Select an active Assigned Employee.");
+        if (!Statuses.Any(status => status.StatusId == TaskStatusId && status.IsActive))
+            throw new ApiException(400, "Select an active Task Status.");
+    }
 
     private static decimal? ParseMoney(string input, string field)
     {

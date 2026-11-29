@@ -26,6 +26,9 @@
             <NavigationViewItem Content="Tasks" Tag="Tasks">
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Paste" /></NavigationViewItem.Icon>
             </NavigationViewItem>
+            <NavigationViewItem Content="Employees" Tag="Employees">
+                <NavigationViewItem.Icon><SymbolIcon Symbol="Contact" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
             <NavigationViewItem Content="Sync status" Tag="Sync status">
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Sync" /></NavigationViewItem.Icon>
             </NavigationViewItem>
@@ -102,6 +105,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <StackPanel Spacing="6">
                                 <TextBlock Text="System preferences" FontSize="20" FontWeight="SemiBold" />
@@ -125,9 +129,11 @@
                                     </Grid>
                                 </Border>
                             </StackPanel>
+                            <views:ProjectCategoryManagementView Grid.Row="2" />
                         </Grid>
 
                         <views:ProjectWorkspace Visibility="{x:Bind ViewModel.ProjectWorkspaceVisibility, Mode=OneWay}" />
+                        <views:EmployeeManagementView Visibility="{x:Bind ViewModel.EmployeeWorkspaceVisibility, Mode=OneWay}" />
                         <views:SyncStatusView Visibility="{x:Bind ViewModel.SyncWorkspaceVisibility, Mode=OneWay}" />
 
                     </Grid>

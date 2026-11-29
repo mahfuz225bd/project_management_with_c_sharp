@@ -11,7 +11,7 @@ public static class ProjectConfigurationEndpoints
     public static void MapProjectConfigurationEndpoints(this WebApplication app)
     {
         var categories = app.MapGroup("/api/project-categories").WithTags("Project categories");
-        categories.MapGet("/", async Task<Ok<IReadOnlyList<ProjectCategoryResponse>>> (bool includeInactive, ProjectConfigurationService service, CancellationToken cancellationToken) =>
+        categories.MapGet("/", async Task<Ok<IReadOnlyList<ProjectCategoryResponse>>> (ProjectConfigurationService service, CancellationToken cancellationToken, bool includeInactive = false) =>
             TypedResults.Ok(await service.GetCategoriesAsync(includeInactive, cancellationToken)))
             .WithName("GetProjectCategories").WithSummary("List Project categories").Produces<IReadOnlyList<ProjectCategoryResponse>>();
         categories.MapPost("/", async Task<Created<ProjectCategoryResponse>> (UpsertProjectCategoryRequest request, HttpContext context, ProjectConfigurationService service, CancellationToken cancellationToken) =>
@@ -24,7 +24,7 @@ public static class ProjectConfigurationEndpoints
             .WithName("UpdateProjectCategory").WithSummary("Rename or activate/deactivate a Project category").Produces<ProjectCategoryResponse>();
 
         var statuses = app.MapGroup("/api/project-task-statuses").WithTags("Project and Task statuses");
-        statuses.MapGet("/", async Task<Ok<IReadOnlyList<ProjectTaskStatusResponse>>> (bool includeInactive, ProjectConfigurationService service, CancellationToken cancellationToken) =>
+        statuses.MapGet("/", async Task<Ok<IReadOnlyList<ProjectTaskStatusResponse>>> (ProjectConfigurationService service, CancellationToken cancellationToken, bool includeInactive = false) =>
             TypedResults.Ok(await service.GetStatusesAsync(includeInactive, cancellationToken)))
             .WithName("GetProjectTaskStatuses").WithSummary("List shared Project and Task statuses").Produces<IReadOnlyList<ProjectTaskStatusResponse>>();
         statuses.MapPost("/", async Task<Created<ProjectTaskStatusResponse>> (UpsertProjectTaskStatusRequest request, HttpContext context, ProjectConfigurationService service, CancellationToken cancellationToken) =>
@@ -37,7 +37,7 @@ public static class ProjectConfigurationEndpoints
             .WithName("UpdateProjectTaskStatus").WithSummary("Update a status mapping and recalculate affected progress").Produces<ProjectTaskStatusResponse>();
 
         var currencies = app.MapGroup("/api/currencies").WithTags("Currencies");
-        currencies.MapGet("/", async Task<Ok<IReadOnlyList<CurrencyResponse>>> (bool includeInactive, ProjectConfigurationService service, CancellationToken cancellationToken) =>
+        currencies.MapGet("/", async Task<Ok<IReadOnlyList<CurrencyResponse>>> (ProjectConfigurationService service, CancellationToken cancellationToken, bool includeInactive = false) =>
             TypedResults.Ok(await service.GetCurrenciesAsync(includeInactive, cancellationToken)))
             .WithName("GetCurrencies").WithSummary("List allowed ISO 4217 currencies").Produces<IReadOnlyList<CurrencyResponse>>();
         currencies.MapPut("/{currencyCode}", async Task<Ok<CurrencyResponse>> (string currencyCode, UpsertCurrencyRequest request, HttpContext context, ProjectConfigurationService service, CancellationToken cancellationToken) =>

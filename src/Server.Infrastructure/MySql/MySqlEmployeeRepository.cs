@@ -1,4 +1,6 @@
 using Dapper;
+using MySqlConnector;
+using ProjectManagement.Application;
 using ProjectManagement.Application.Abstractions;
 using ProjectManagement.Domain.Entities;
 using ProjectManagement.Domain.ValueObjects;
@@ -46,10 +48,37 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
         return row is null ? null : Map(row);
     }
 
+    public async Task<Employee?> GetByEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+        var row = await connection.QuerySingleOrDefaultAsync<EmployeeRow>(
+            new CommandDefinition($"{SelectColumns} WHERE email = @email;", new { email }, cancellationToken: cancellationToken));
+        return row is null ? null : Map(row);
+    }
+
     public async Task<IReadOnlyList<Employee>> GetActiveAsync(CancellationToken cancellationToken)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         var rows = await connection.QueryAsync<EmployeeRow>(new CommandDefinition($"{SelectColumns} WHERE is_enabled = TRUE ORDER BY first_name, last_name;", cancellationToken: cancellationToken));
+        return rows.Select(Map).ToArray();
+    }
+
+    public async Task<IReadOnlyList<Employee>> GetPageAsync(string? search, bool includeInactive, CancellationToken cancellationToken)
+    {
+        await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+        const string sql = """
+            SELECT employee_id AS EmployeeId, first_name AS FirstName, last_name AS LastName, email AS Email, job_title AS JobTitle,
+                   business_phone AS BusinessPhone, home_phone AS HomePhone, mobile_phone AS MobilePhone, address AS Address, city AS City,
+                   `state/province` AS StateProvince, `zip/postal_code` AS ZipPostalCode, `country/region` AS CountryRegion, notes AS Notes,
+                   username AS Username, password_hash AS PasswordHash, role AS Role, is_enabled AS IsEnabled
+            FROM employees
+            WHERE (@includeInactive = TRUE OR is_enabled = TRUE)
+              AND (@search IS NULL OR first_name LIKE @pattern OR last_name LIKE @pattern OR email LIKE @pattern OR username LIKE @pattern)
+            ORDER BY is_enabled DESC, first_name, last_name, employee_id;
+            """;
+        var normalized = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        var rows = await connection.QueryAsync<EmployeeRow>(new CommandDefinition(sql,
+            new { includeInactive, search = normalized, pattern = normalized is null ? null : $"%{normalized}%" }, cancellationToken: cancellationToken));
         return rows.Select(Map).ToArray();
     }
 
@@ -76,18 +105,70 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
             new CommandDefinition("SELECT COUNT(*) FROM employees WHERE employee_id = 0;", cancellationToken: cancellationToken));
     }
 
-    public async Task CreateAsync(Employee employee, CancellationToken cancellationToken)
+    public async Task<int> CreateAsync(Employee employee, CancellationToken cancellationToken)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         const string sql = """
             INSERT INTO employees
-                (employee_id, first_name, last_name, email, job_title, business_phone, home_phone, mobile_phone,
+                (first_name, last_name, email, job_title, business_phone, home_phone, mobile_phone,
                  address, city, `state/province`, `zip/postal_code`, `country/region`, notes, username, password_hash, role, is_enabled)
             VALUES
-                (@EmployeeId, @FirstName, @LastName, @Email, @JobTitle, @BusinessPhone, @HomePhone, @MobilePhone,
+                (@FirstName, @LastName, @Email, @JobTitle, @BusinessPhone, @HomePhone, @MobilePhone,
                  @Address, @City, @StateProvince, @ZipPostalCode, @CountryRegion, @Notes, @Username, @PasswordHash, @Role, @IsEnabled);
+                SELECT LAST_INSERT_ID();
             """;
-        await connection.ExecuteAsync(new CommandDefinition(sql, Parameters(employee), cancellationToken: cancellationToken));
+        try
+        {
+            return await connection.ExecuteScalarAsync<int>(new CommandDefinition(sql, Parameters(employee), cancellationToken: cancellationToken));
+        }
+        catch (MySqlException exception) when (exception.Number == 1062)
+        {
+            throw new DuplicateEmployeeException();
+        }
+    }
+
+    public async Task<bool> UpdateManagementDataAsync(int employeeId, EmployeeProfile profile, string username, bool isEnabled, CancellationToken cancellationToken)
+    {
+        await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        const string sql = """
+            UPDATE employees SET
+                first_name = @FirstName, last_name = @LastName, email = @Email, job_title = @JobTitle,
+                business_phone = @BusinessPhone, home_phone = @HomePhone, mobile_phone = @MobilePhone,
+                address = @Address, city = @City, `state/province` = @StateProvince,
+                `zip/postal_code` = @ZipPostalCode, `country/region` = @CountryRegion, notes = @Notes,
+                username = @Username, is_enabled = @IsEnabled
+            WHERE employee_id = @EmployeeId;
+            """;
+        try
+        {
+            var affected = await connection.ExecuteAsync(new CommandDefinition(sql, new
+            {
+                EmployeeId = employeeId,
+                profile.FirstName,
+                profile.LastName,
+                profile.Email,
+                profile.JobTitle,
+                profile.BusinessPhone,
+                profile.HomePhone,
+                profile.MobilePhone,
+                profile.Address,
+                profile.City,
+                profile.StateProvince,
+                profile.ZipPostalCode,
+                profile.CountryRegion,
+                profile.Notes,
+                Username = username,
+                IsEnabled = isEnabled
+            }, transaction, cancellationToken: cancellationToken));
+            await transaction.CommitAsync(cancellationToken);
+            return affected > 0 || await ExistsAsync(employeeId, cancellationToken);
+        }
+        catch (MySqlException exception) when (exception.Number == 1062)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw new DuplicateEmployeeException();
+        }
     }
 
     public async Task UpdateProfileAsync(int employeeId, EmployeeProfile profile, CancellationToken cancellationToken)
@@ -126,6 +207,20 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
         await connection.ExecuteAsync(new CommandDefinition(
             "UPDATE employees SET username = @username WHERE employee_id = @employeeId;",
             new { employeeId, username }, cancellationToken: cancellationToken));
+    }
+
+    public async Task SetEnabledAsync(int employeeId, bool isEnabled, CancellationToken cancellationToken)
+    {
+        await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+        await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE employees SET is_enabled = @isEnabled WHERE employee_id = @employeeId;", new { employeeId, isEnabled }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<bool> HasProjectOrTaskReferencesAsync(int employeeId, CancellationToken cancellationToken)
+    {
+        await using var connection = await connectionFactory.OpenAsync(cancellationToken);
+        const string sql = "SELECT EXISTS(SELECT 1 FROM projects WHERE employee_id = @employeeId) OR EXISTS(SELECT 1 FROM tasks WHERE employee_id = @employeeId OR assigned_to = @employeeId);";
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(sql, new { employeeId }, cancellationToken: cancellationToken)) == 1;
     }
 
     public async Task UpdatePasswordHashAsync(int employeeId, string passwordHash, CancellationToken cancellationToken)

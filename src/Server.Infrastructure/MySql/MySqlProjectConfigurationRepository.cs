@@ -1,4 +1,6 @@
 using Dapper;
+using MySqlConnector;
+using ProjectManagement.Application;
 using ProjectManagement.Application.Abstractions;
 using ProjectManagement.Domain.Entities;
 
@@ -25,15 +27,35 @@ public sealed class MySqlProjectConfigurationRepository(MySqlConnectionFactory c
     public async Task<int> CreateCategoryAsync(string categoryName, bool isActive, CancellationToken cancellationToken)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
-        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
-            "INSERT INTO project_categories (category_name, is_active) VALUES (@categoryName, @isActive); SELECT LAST_INSERT_ID();", new { categoryName, isActive }, cancellationToken: cancellationToken));
+        try
+        {
+            return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                "INSERT INTO project_categories (category_name, is_active) VALUES (@categoryName, @isActive); SELECT LAST_INSERT_ID();", new { categoryName, isActive }, cancellationToken: cancellationToken));
+        }
+        catch (MySqlException exception) when (exception.Number == 1062)
+        {
+            throw new DuplicateProjectCategoryException();
+        }
     }
 
     public async Task<bool> UpdateCategoryAsync(int categoryId, string categoryName, bool isActive, CancellationToken cancellationToken)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
-        return await connection.ExecuteAsync(new CommandDefinition(
-            "UPDATE project_categories SET category_name = @categoryName, is_active = @isActive WHERE category_id = @categoryId;", new { categoryId, categoryName, isActive }, cancellationToken: cancellationToken)) == 1;
+        var exists = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT EXISTS(SELECT 1 FROM project_categories WHERE category_id = @categoryId);", new { categoryId }, cancellationToken: cancellationToken)) == 1;
+        if (!exists)
+            return false;
+
+        try
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                "UPDATE project_categories SET category_name = @categoryName, is_active = @isActive WHERE category_id = @categoryId;", new { categoryId, categoryName, isActive }, cancellationToken: cancellationToken));
+            return true;
+        }
+        catch (MySqlException exception) when (exception.Number == 1062)
+        {
+            throw new DuplicateProjectCategoryException();
+        }
     }
 
     public async Task<IReadOnlyList<ProjectTaskStatus>> GetStatusesAsync(bool includeInactive, CancellationToken cancellationToken)

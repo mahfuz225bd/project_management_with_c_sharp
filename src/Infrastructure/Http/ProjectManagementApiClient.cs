@@ -72,9 +72,17 @@ public sealed class ProjectManagementApiClient(HttpClient httpClient)
     public Task DeleteTaskAsync(int taskId, long recordVersion, CancellationToken cancellationToken) => SendAsync(HttpMethod.Delete, $"api/tasks/{taskId}?recordVersion={recordVersion}", null, cancellationToken);
 
     public Task<IReadOnlyList<EmployeeResponse>> GetActiveEmployeesAsync(CancellationToken cancellationToken) => GetAsync<IReadOnlyList<EmployeeResponse>>("api/employees/active", cancellationToken);
-    public Task<IReadOnlyList<ProjectCategoryResponse>> GetCategoriesAsync(CancellationToken cancellationToken) => GetAsync<IReadOnlyList<ProjectCategoryResponse>>("api/project-categories", cancellationToken);
-    public Task<IReadOnlyList<ProjectTaskStatusResponse>> GetStatusesAsync(CancellationToken cancellationToken) => GetAsync<IReadOnlyList<ProjectTaskStatusResponse>>("api/project-task-statuses", cancellationToken);
-    public Task<IReadOnlyList<CurrencyResponse>> GetCurrenciesAsync(CancellationToken cancellationToken) => GetAsync<IReadOnlyList<CurrencyResponse>>("api/currencies", cancellationToken);
+    public Task<IReadOnlyList<EmployeeResponse>> GetEmployeesAsync(string? search, bool includeInactive, CancellationToken cancellationToken) => GetAsync<IReadOnlyList<EmployeeResponse>>($"api/employees?includeInactive={includeInactive}&search={Uri.EscapeDataString(search ?? string.Empty)}", cancellationToken);
+    public Task<EmployeeResponse> GetEmployeeAsync(int employeeId, CancellationToken cancellationToken) => GetAsync<EmployeeResponse>($"api/employees/{employeeId}", cancellationToken);
+    public Task<EmployeeResponse> CreateEmployeeAsync(CreateEmployeeRequest request, CancellationToken cancellationToken) => SendAsync<EmployeeResponse>(HttpMethod.Post, "api/employees", request, cancellationToken);
+    public Task<EmployeeResponse> UpdateEmployeeAsync(int employeeId, UpdateEmployeeRequest request, CancellationToken cancellationToken) => SendAsync<EmployeeResponse>(HttpMethod.Put, $"api/employees/{employeeId}", request, cancellationToken);
+    public Task DeactivateEmployeeAsync(int employeeId, CancellationToken cancellationToken) => SendAsync(HttpMethod.Delete, $"api/employees/{employeeId}", null, cancellationToken);
+    public Task<IReadOnlyList<ProjectCategoryResponse>> GetCategoriesAsync(CancellationToken cancellationToken) => GetCategoriesAsync(includeInactive: false, cancellationToken);
+    public Task<IReadOnlyList<ProjectCategoryResponse>> GetCategoriesAsync(bool includeInactive, CancellationToken cancellationToken) => GetAsync<IReadOnlyList<ProjectCategoryResponse>>($"api/project-categories?includeInactive={includeInactive}", cancellationToken);
+    public Task<ProjectCategoryResponse> CreateCategoryAsync(UpsertProjectCategoryRequest request, CancellationToken cancellationToken) => SendAsync<ProjectCategoryResponse>(HttpMethod.Post, "api/project-categories", request, cancellationToken);
+    public Task<ProjectCategoryResponse> UpdateCategoryAsync(int categoryId, UpsertProjectCategoryRequest request, CancellationToken cancellationToken) => SendAsync<ProjectCategoryResponse>(HttpMethod.Put, $"api/project-categories/{categoryId}", request, cancellationToken);
+    public Task<IReadOnlyList<ProjectTaskStatusResponse>> GetStatusesAsync(CancellationToken cancellationToken) => GetAsync<IReadOnlyList<ProjectTaskStatusResponse>>("api/project-task-statuses?includeInactive=false", cancellationToken);
+    public Task<IReadOnlyList<CurrencyResponse>> GetCurrenciesAsync(CancellationToken cancellationToken) => GetAsync<IReadOnlyList<CurrencyResponse>>("api/currencies?includeInactive=false", cancellationToken);
     public Task<SyncTaskStatusResponse> SynchronizeTaskStatusAsync(SyncTaskStatusRequest request, CancellationToken cancellationToken) => SendAsync<SyncTaskStatusResponse>(HttpMethod.Post, "api/sync/task-status", request, cancellationToken);
 
     private async Task<T> GetAsync<T>(string path, CancellationToken cancellationToken) => await SendAsync<T>(HttpMethod.Get, path, null, cancellationToken);

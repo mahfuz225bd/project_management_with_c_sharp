@@ -12,6 +12,8 @@ internal sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> l
     {
         var (status, title, detail) = exception switch
         {
+            DuplicateEmployeeException => (StatusCodes.Status409Conflict, "Duplicate Employee", "Username or email address is already in use."),
+            DuplicateProjectCategoryException => (StatusCodes.Status409Conflict, "Duplicate category", "Category name is already in use."),
             DomainValidationException => (StatusCodes.Status400BadRequest, "Validation failed", "One or more values are invalid."),
             CentralDatabaseUnavailableException => (StatusCodes.Status503ServiceUnavailable, "Service unavailable", "The central database is not configured or reachable."),
             CentralDatabaseSchemaException => (StatusCodes.Status503ServiceUnavailable, "Database setup required", "The database is missing required application migrations. Back up the database, then apply the reviewed authentication migration."),

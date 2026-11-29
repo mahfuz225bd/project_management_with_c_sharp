@@ -1,4 +1,5 @@
 using ProjectManagement.Application.Abstractions;
+using ProjectManagement.Application;
 using ProjectManagement.Contracts.Projects;
 using ProjectManagement.Domain;
 using ProjectManagement.Domain.Entities;
@@ -14,7 +15,9 @@ public sealed class ProjectConfigurationService(IProjectConfigurationRepository 
     public async Task<ProjectCategoryResponse> CreateCategoryAsync(RequestActor actor, UpsertProjectCategoryRequest request, CancellationToken cancellationToken)
     {
         EnsureAdministrator(actor);
-        var id = await configuration.CreateCategoryAsync(NormalizeName(request.CategoryName, "Category name"), request.IsActive, cancellationToken);
+        var name = NormalizeName(request.CategoryName, "Category name");
+        await EnsureCategoryNameAvailableAsync(name, null, cancellationToken);
+        var id = await configuration.CreateCategoryAsync(name, request.IsActive, cancellationToken);
         var category = await configuration.GetCategoryAsync(id, cancellationToken) ?? throw new InvalidOperationException("Category creation did not return a record.");
         return new ProjectCategoryResponse(category.CategoryId, category.CategoryName, category.IsActive);
     }
@@ -22,7 +25,9 @@ public sealed class ProjectConfigurationService(IProjectConfigurationRepository 
     public async Task<ProjectCategoryResponse> UpdateCategoryAsync(RequestActor actor, int categoryId, UpsertProjectCategoryRequest request, CancellationToken cancellationToken)
     {
         EnsureAdministrator(actor);
-        if (!await configuration.UpdateCategoryAsync(categoryId, NormalizeName(request.CategoryName, "Category name"), request.IsActive, cancellationToken))
+        var name = NormalizeName(request.CategoryName, "Category name");
+        await EnsureCategoryNameAvailableAsync(name, categoryId, cancellationToken);
+        if (!await configuration.UpdateCategoryAsync(categoryId, name, request.IsActive, cancellationToken))
             throw new KeyNotFoundException("Category was not found.");
         var category = await configuration.GetCategoryAsync(categoryId, cancellationToken) ?? throw new KeyNotFoundException("Category was not found.");
         return new ProjectCategoryResponse(category.CategoryId, category.CategoryName, category.IsActive);
@@ -69,6 +74,14 @@ public sealed class ProjectConfigurationService(IProjectConfigurationRepository 
     {
         if (actor.Role != UserRole.Administrator)
             throw new UnauthorizedAccessException("Administrator permission is required.");
+    }
+
+    private async Task EnsureCategoryNameAvailableAsync(string categoryName, int? currentCategoryId, CancellationToken cancellationToken)
+    {
+        var existing = await configuration.GetCategoriesAsync(includeInactive: true, cancellationToken);
+        if (existing.Any(category => category.CategoryId != currentCategoryId &&
+            string.Equals(category.CategoryName, categoryName, StringComparison.OrdinalIgnoreCase)))
+            throw new DomainValidationException("Category name is already in use.");
     }
 
     private static string NormalizeName(string value, string field)

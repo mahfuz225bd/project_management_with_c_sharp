@@ -6,10 +6,10 @@ namespace ProjectManagement.Contracts.Projects;
 public sealed record PagedResponse<T>(IReadOnlyList<T> Items, int TotalCount, int Page, int PageSize);
 
 /// <summary>Compact Project representation for Project lists.</summary>
-public sealed record ProjectListItemResponse(int ProjectId, string ProjectName, string ProjectManagerName, string? CategoryName, int Priority, string PriorityName, int StatusId, string StatusName, decimal PercentageOfCompletion, string CurrencyCode, bool IsArchived, long RecordVersion);
+public sealed record ProjectListItemResponse(int ProjectId, string ProjectName, string ProjectManagerName, string? CategoryName, int Priority, string PriorityName, int StatusId, string StatusName, decimal PercentageOfCompletion, string? CurrencyCode, bool IsArchived, long RecordVersion);
 
 /// <summary>Complete Project representation returned by the API.</summary>
-public sealed record ProjectResponse(int ProjectId, string ProjectName, string? Description, int ProjectManagerEmployeeId, string ProjectManagerName, int CategoryId, string CategoryName, DateOnly? BeginDate, DateOnly? EndDate, decimal? Budget, decimal? BudgetInDays, string CurrencyCode, int Priority, string PriorityName, int StatusId, string StatusName, decimal PercentageOfCompletion, string? Location, bool IsArchived, DateTimeOffset? ArchivedAt, long RecordVersion);
+public sealed record ProjectResponse(int ProjectId, string ProjectName, string? Description, int ProjectManagerEmployeeId, string ProjectManagerName, int? CategoryId, string? CategoryName, DateOnly? BeginDate, DateOnly? EndDate, decimal? Budget, decimal? BudgetInDays, string? CurrencyCode, int Priority, string PriorityName, int StatusId, string StatusName, decimal PercentageOfCompletion, string? Location, bool IsArchived, DateTimeOffset? ArchivedAt, long RecordVersion);
 
 /// <summary>Values required to create a Project.</summary>
 public sealed record CreateProjectRequest
@@ -79,10 +79,10 @@ public sealed record UpsertCurrencyRequest
 }
 
 /// <summary>Compact Task representation for the reusable Project task grid.</summary>
-public sealed record TaskListItemResponse(int TaskId, string TaskName, int AssignedEmployeeId, string AssignedEmployeeName, DateOnly? BeginDate, DateOnly? EndDate, decimal? CostInDays, decimal? Cost, string CurrencyCode, int Priority, int StatusId, string StatusName, decimal CompletionPercentage, bool IsArchived, long RecordVersion);
+public sealed record TaskListItemResponse(int TaskId, string TaskName, int AssignedEmployeeId, string AssignedEmployeeName, DateOnly? BeginDate, DateOnly? EndDate, decimal? CostInDays, decimal? Cost, string? CurrencyCode, int Priority, int StatusId, string StatusName, decimal CompletionPercentage, bool IsArchived, long RecordVersion);
 
 /// <summary>Complete Task representation used by the editor and details panel.</summary>
-public sealed record TaskResponse(int TaskId, string TaskName, string? Description, int ProjectId, string ProjectName, int AssignedEmployeeId, string AssignedEmployeeName, DateOnly? BeginDate, DateOnly? EndDate, decimal? CostInDays, decimal? Cost, string CurrencyCode, int Priority, int StatusId, string StatusName, decimal CompletionPercentage, int CreatedByEmployeeId, string CreatedByEmployeeName, bool IsArchived, DateTimeOffset? ArchivedAt, long RecordVersion);
+public sealed record TaskResponse(int TaskId, string TaskName, string? Description, int ProjectId, string ProjectName, int AssignedEmployeeId, string AssignedEmployeeName, DateOnly? BeginDate, DateOnly? EndDate, decimal? CostInDays, decimal? Cost, string? CurrencyCode, int Priority, int StatusId, string StatusName, decimal CompletionPercentage, int CreatedByEmployeeId, string CreatedByEmployeeName, bool IsArchived, DateTimeOffset? ArchivedAt, long RecordVersion);
 
 /// <summary>Values required to create a Task.</summary>
 public sealed record CreateTaskRequest
