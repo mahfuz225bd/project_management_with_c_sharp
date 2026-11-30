@@ -17,4 +17,6 @@ public interface IProjectConfigurationRepository
     Task<IReadOnlyList<Currency>> GetCurrenciesAsync(bool includeInactive, CancellationToken cancellationToken);
     Task<Currency?> GetCurrencyAsync(string currencyCode, CancellationToken cancellationToken);
     Task<bool> UpsertCurrencyAsync(Currency currency, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ProjectPriority>> GetPrioritiesAsync(bool includeInactive, CancellationToken cancellationToken);
+    Task<bool> UpdatePriorityAsync(int priorityId, string priorityName, bool isActive, CancellationToken cancellationToken);
 }

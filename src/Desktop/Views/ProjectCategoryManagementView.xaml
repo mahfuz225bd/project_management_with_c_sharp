@@ -3,8 +3,8 @@
     <StackPanel Spacing="12">
         <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBlock Text="Project categories" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center"/>
-            <Button Grid.Column="1" Content="Refresh" Command="{x:Bind ViewModel.RefreshCommand}"/>
-            <Button Grid.Column="2" Content="New category" Command="{x:Bind ViewModel.NewCategoryCommand}"/>
+            <CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Refresh" Label="Refresh" Command="{x:Bind ViewModel.RefreshCommand}"/></CommandBar>
+            <CommandBar Grid.Column="2" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Add" Label="New category" Command="{x:Bind ViewModel.NewCategoryCommand}"/></CommandBar>
         </Grid>
         <InfoBar IsOpen="True" Severity="Informational" Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"/>
         <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Visibility="{x:Bind ViewModel.BusyVisibility, Mode=OneWay}" HorizontalAlignment="Center"/>
@@ -16,7 +16,7 @@
             <StackPanel Grid.Column="1" Spacing="12">
                 <TextBox Header="Category name" Text="{x:Bind ViewModel.CategoryName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="255" AutomationProperties.Name="Category name"/>
                 <CheckBox Content="Active for new Projects" IsChecked="{x:Bind ViewModel.IsActive, Mode=TwoWay}"/>
-                <StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Save category" Command="{x:Bind ViewModel.SaveCommand}"/><Button Content="Deactivate" Command="{x:Bind ViewModel.DeactivateCommand}" Visibility="{x:Bind ViewModel.ActiveCategoryVisibility, Mode=OneWay}"/><Button Content="Reactivate" Command="{x:Bind ViewModel.ReactivateCommand}" Visibility="{x:Bind ViewModel.InactiveCategoryVisibility, Mode=OneWay}"/></StackPanel>
+                <CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Save" Label="Save category" Command="{x:Bind ViewModel.SaveCommand}"/><AppBarButton Icon="Remove" Label="Deactivate" Command="{x:Bind ViewModel.DeactivateCommand}" Visibility="{x:Bind ViewModel.ActiveCategoryVisibility, Mode=OneWay}"/><AppBarButton Icon="Accept" Label="Reactivate" Command="{x:Bind ViewModel.ReactivateCommand}" Visibility="{x:Bind ViewModel.InactiveCategoryVisibility, Mode=OneWay}"/></CommandBar>
                 <TextBlock Text="Categories are deactivated rather than deleted so existing Project references remain valid." TextWrapping="Wrap" Opacity="0.72"/>
             </StackPanel>
         </Grid>

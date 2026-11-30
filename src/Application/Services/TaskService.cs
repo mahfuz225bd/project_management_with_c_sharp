@@ -141,6 +141,9 @@ public sealed class TaskService(
         if (string.IsNullOrWhiteSpace(request.TaskName))
             throw new DomainValidationException("Task name is required.");
         ProjectTaskRules.ValidatePriority(request.Priority);
+        var priority = (await configuration.GetPrioritiesAsync(includeInactive: false, cancellationToken)).FirstOrDefault(x => x.PriorityId == request.Priority);
+        if (priority is null)
+            throw new DomainValidationException("Priority must be active.");
         ProjectTaskRules.ValidateDateRange(request.BeginDate, request.EndDate, "Task");
         ProjectTaskRules.ValidateNonNegative(request.Cost, "Task cost");
         ProjectTaskRules.ValidateNonNegative(request.CostInDays, "Task cost in days");

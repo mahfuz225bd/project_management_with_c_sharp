@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl x:Class="Desktop.Views.SettingsManagementView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="using:Desktop.Views">
+    <StackPanel Spacing="12">
+        <TextBlock Text="Configuration" Style="{StaticResource SubtitleTextBlockStyle}" />
+        <TabView IsAddTabButtonVisible="False" CanDragTabs="False">
+            <TabViewItem Header="Project categories"><views:ProjectCategoryManagementView /></TabViewItem>
+            <TabViewItem Header="Project statuses">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Shared Project and Task statuses" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/><CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Refresh" Label="Refresh" Command="{x:Bind ViewModel.RefreshCommand}"/><AppBarButton Icon="Add" Label="New status" Command="{x:Bind ViewModel.NewStatusCommand}"/></CommandBar></Grid>
+                    <InfoBar IsOpen="True" Severity="Informational" Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"/>
+                    <CheckBox Content="Include inactive values" IsChecked="{x:Bind ViewModel.IncludeInactive, Mode=TwoWay}" Command="{x:Bind ViewModel.RefreshCommand}"/>
+                    <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ListView ItemsSource="{x:Bind ViewModel.Statuses}" SelectedItem="{x:Bind ViewModel.SelectedStatus, Mode=TwoWay}" AutomationProperties.Name="Project and Task statuses"><ListView.ItemTemplate><DataTemplate><StackPanel Padding="6"><TextBlock Text="{Binding StatusName}" FontWeight="SemiBold"/><TextBlock Text="{Binding CompletionPercentage}"/><TextBlock Text="{Binding IsActive}" Opacity="0.7"/></StackPanel></DataTemplate></ListView.ItemTemplate></ListView>
+                        <StackPanel Grid.Column="1" Spacing="10"><TextBox Header="Status name" Text="{x:Bind ViewModel.StatusName, Mode=TwoWay}"/><TextBox Header="Completion percentage (0-100)" Text="{x:Bind ViewModel.CompletionPercentage, Mode=TwoWay}" InputScope="Number"/><CheckBox Content="Active for new records" IsChecked="{x:Bind ViewModel.StatusIsActive, Mode=TwoWay}"/><CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Save" Label="Save status" Command="{x:Bind ViewModel.SaveStatusCommand}"/></CommandBar></StackPanel>
+                    </Grid>
+                </StackPanel>
+            </TabViewItem>
+            <TabViewItem Header="Currencies">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Supported currencies" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/><CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Refresh" Label="Refresh" Command="{x:Bind ViewModel.RefreshCommand}"/><AppBarButton Icon="Add" Label="New currency" Command="{x:Bind ViewModel.NewCurrencyCommand}"/></CommandBar></Grid>
+                    <InfoBar IsOpen="True" Severity="Informational" Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"/>
+                    <CheckBox Content="Include inactive values" IsChecked="{x:Bind ViewModel.IncludeInactive, Mode=TwoWay}" Command="{x:Bind ViewModel.RefreshCommand}"/>
+                    <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ListView ItemsSource="{x:Bind ViewModel.Currencies}" SelectedItem="{x:Bind ViewModel.SelectedCurrency, Mode=TwoWay}" AutomationProperties.Name="Currencies"><ListView.ItemTemplate><DataTemplate><StackPanel Padding="6"><TextBlock Text="{Binding CurrencyCode}" FontWeight="SemiBold"/><TextBlock Text="{Binding CurrencyName}"/><TextBlock Text="{Binding IsActive}" Opacity="0.7"/></StackPanel></DataTemplate></ListView.ItemTemplate></ListView>
+                        <StackPanel Grid.Column="1" Spacing="10"><TextBox Header="ISO 4217 code" Text="{x:Bind ViewModel.CurrencyCode, Mode=TwoWay}" MaxLength="3" IsEnabled="{x:Bind ViewModel.IsCurrencyCodeEditable, Mode=OneWay}"/><TextBox Header="Currency name" Text="{x:Bind ViewModel.CurrencyName, Mode=TwoWay}"/><CheckBox Content="Active for new Projects" IsChecked="{x:Bind ViewModel.CurrencyIsActive, Mode=TwoWay}"/><CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Save" Label="Save currency" Command="{x:Bind ViewModel.SaveCurrencyCommand}"/></CommandBar></StackPanel>
+                    </Grid>
+                </StackPanel>
+            </TabViewItem>
+            <TabViewItem Header="Priorities">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Stable priority values (1–3)" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/><CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Refresh" Label="Refresh" Command="{x:Bind ViewModel.RefreshCommand}"/></CommandBar></Grid>
+                    <InfoBar IsOpen="True" Severity="Informational" Message="The numeric scale remains fixed at 1 = Low, 2 = Medium and 3 = High; only names and availability can be managed."/>
+                    <CheckBox Content="Include inactive values" IsChecked="{x:Bind ViewModel.IncludeInactive, Mode=TwoWay}" Command="{x:Bind ViewModel.RefreshCommand}"/>
+                    <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ListView ItemsSource="{x:Bind ViewModel.Priorities}" SelectedItem="{x:Bind ViewModel.SelectedPriority, Mode=TwoWay}" AutomationProperties.Name="Priority values"><ListView.ItemTemplate><DataTemplate><StackPanel Padding="6"><TextBlock Text="{Binding PriorityName}" FontWeight="SemiBold"/><TextBlock Text="{Binding PriorityId}"/><TextBlock Text="{Binding IsActive}" Opacity="0.7"/></StackPanel></DataTemplate></ListView.ItemTemplate></ListView>
+                        <StackPanel Grid.Column="1" Spacing="10"><TextBox Header="Priority name" Text="{x:Bind ViewModel.PriorityName, Mode=TwoWay}"/><CheckBox Content="Active for new Project and Task records" IsChecked="{x:Bind ViewModel.PriorityIsActive, Mode=TwoWay}"/><CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Save" Label="Save priority" Command="{x:Bind ViewModel.SavePriorityCommand}"/></CommandBar></StackPanel>
+                    </Grid>
+                </StackPanel>
+            </TabViewItem>
+        </TabView>
+    </StackPanel>
+</UserControl>

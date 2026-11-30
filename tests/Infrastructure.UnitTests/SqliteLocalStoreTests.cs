@@ -71,4 +71,58 @@ public sealed class SqliteLocalStoreTests
             }
         }
     }
+
+    [Fact]
+    public async Task TaskWithLegacyNullCurrencyRemainsReadableInLocalCache()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"project-management-null-currency-{Guid.NewGuid():N}.sqlite");
+        try
+        {
+            var store = new SqliteLocalStore(new SqliteOptions { Path = path });
+            await store.InitializeAsync(CancellationToken.None);
+            var task = new TaskListItemResponse(8, "Legacy task", 2, "Asha Rahman", null, null, null, null, null, 1, 1, "Not Started", 0m, false, 1);
+
+            await store.CacheTasksAsync(2, 10, [task], CancellationToken.None);
+
+            var cached = Assert.Single(await store.GetCachedTasksAsync(2, 10, false, CancellationToken.None));
+            Assert.Equal(task.TaskId, cached.TaskId);
+            Assert.Equal(string.Empty, cached.CurrencyCode);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (var suffix in new[] { string.Empty, "-wal", "-shm" })
+            {
+                var target = $"{path}{suffix}";
+                if (File.Exists(target)) File.Delete(target);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ProjectWithLegacyNullCurrencyRemainsReadableInLocalCache()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"project-management-null-project-currency-{Guid.NewGuid():N}.sqlite");
+        try
+        {
+            var store = new SqliteLocalStore(new SqliteOptions { Path = path });
+            await store.InitializeAsync(CancellationToken.None);
+            var project = new ProjectListItemResponse(11, "Legacy project", "Asha Rahman", null, 2, "Medium", 1, "Not Started", 0m, null, false, 1);
+
+            await store.CacheProjectsAsync(2, [project], CancellationToken.None);
+
+            var cached = Assert.Single(await store.GetCachedProjectsAsync(2, false, CancellationToken.None));
+            Assert.Equal(project.ProjectId, cached.ProjectId);
+            Assert.Equal(string.Empty, cached.CurrencyCode);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (var suffix in new[] { string.Empty, "-wal", "-shm" })
+            {
+                var target = $"{path}{suffix}";
+                if (File.Exists(target)) File.Delete(target);
+            }
+        }
+    }
 }

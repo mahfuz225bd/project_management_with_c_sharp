@@ -61,5 +61,7 @@ public sealed class ProjectCategoryManagementTests
         public Task<IReadOnlyList<Currency>> GetCurrenciesAsync(bool includeInactive, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Currency>>([]);
         public Task<Currency?> GetCurrencyAsync(string currencyCode, CancellationToken cancellationToken) => Task.FromResult<Currency?>(null);
         public Task<bool> UpsertCurrencyAsync(Currency currency, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<IReadOnlyList<ProjectPriority>> GetPrioritiesAsync(bool includeInactive, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ProjectPriority>>([]);
+        public Task<bool> UpdatePriorityAsync(int priorityId, string priorityName, bool isActive, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 }

@@ -74,5 +74,7 @@ public sealed class ProjectServiceTests
         public Task<IReadOnlyList<Currency>> GetCurrenciesAsync(bool includeInactive, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<Currency?> GetCurrencyAsync(string currencyCode, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<bool> UpsertCurrencyAsync(Currency currency, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<IReadOnlyList<ProjectPriority>> GetPrioritiesAsync(bool includeInactive, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ProjectPriority>>([new(1, "Low", true), new(2, "Medium", true), new(3, "High", true)]);
+        public Task<bool> UpdatePriorityAsync(int priorityId, string priorityName, bool isActive, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 }

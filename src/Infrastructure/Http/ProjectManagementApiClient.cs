@@ -55,6 +55,9 @@ public sealed class ProjectManagementApiClient(HttpClient httpClient)
     public async Task<PagedResponse<ProjectListItemResponse>> GetProjectsAsync(string? search, bool includeArchived, CancellationToken cancellationToken) =>
         await GetAsync<PagedResponse<ProjectListItemResponse>>($"api/projects?page=1&pageSize=100&includeArchived={includeArchived}&search={Uri.EscapeDataString(search ?? string.Empty)}", cancellationToken);
 
+    public Task<PagedResponse<ProjectListItemResponse>> GetProjectsPageAsync(int page, int pageSize, string? search, bool includeArchived, CancellationToken cancellationToken) =>
+        GetAsync<PagedResponse<ProjectListItemResponse>>($"api/projects?page={page}&pageSize={pageSize}&includeArchived={includeArchived}&search={Uri.EscapeDataString(search ?? string.Empty)}", cancellationToken);
+
     public Task<ProjectResponse> GetProjectAsync(int projectId, CancellationToken cancellationToken) => GetAsync<ProjectResponse>($"api/projects/{projectId}", cancellationToken);
     public Task<ProjectResponse> CreateProjectAsync(CreateProjectRequest request, CancellationToken cancellationToken) => SendAsync<ProjectResponse>(HttpMethod.Post, "api/projects", request, cancellationToken);
     public Task<ProjectResponse> UpdateProjectAsync(int projectId, UpdateProjectRequest request, CancellationToken cancellationToken) => SendAsync<ProjectResponse>(HttpMethod.Put, $"api/projects/{projectId}", request, cancellationToken);
@@ -63,6 +66,8 @@ public sealed class ProjectManagementApiClient(HttpClient httpClient)
     public Task DeleteProjectAsync(int projectId, long recordVersion, CancellationToken cancellationToken) => SendAsync(HttpMethod.Delete, $"api/projects/{projectId}?recordVersion={recordVersion}", null, cancellationToken);
 
     public Task<IReadOnlyList<TaskListItemResponse>> GetProjectTasksAsync(int projectId, bool includeArchived, CancellationToken cancellationToken) => GetAsync<IReadOnlyList<TaskListItemResponse>>($"api/tasks/project/{projectId}?includeArchived={includeArchived}", cancellationToken);
+    public Task<PagedResponse<TaskListItemResponse>> GetTasksPageAsync(int page, int pageSize, string? search, int? projectId, bool includeArchived, CancellationToken cancellationToken) =>
+        GetAsync<PagedResponse<TaskListItemResponse>>($"api/tasks?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search ?? string.Empty)}&projectId={projectId}&includeArchived={includeArchived}", cancellationToken);
     public Task<TaskResponse> GetTaskAsync(int taskId, CancellationToken cancellationToken) => GetAsync<TaskResponse>($"api/tasks/{taskId}", cancellationToken);
     public Task<TaskResponse> CreateTaskAsync(CreateTaskRequest request, CancellationToken cancellationToken) => SendAsync<TaskResponse>(HttpMethod.Post, "api/tasks", request, cancellationToken);
     public Task<TaskResponse> UpdateTaskAsync(int taskId, UpdateTaskRequest request, CancellationToken cancellationToken) => SendAsync<TaskResponse>(HttpMethod.Put, $"api/tasks/{taskId}", request, cancellationToken);
@@ -82,7 +87,14 @@ public sealed class ProjectManagementApiClient(HttpClient httpClient)
     public Task<ProjectCategoryResponse> CreateCategoryAsync(UpsertProjectCategoryRequest request, CancellationToken cancellationToken) => SendAsync<ProjectCategoryResponse>(HttpMethod.Post, "api/project-categories", request, cancellationToken);
     public Task<ProjectCategoryResponse> UpdateCategoryAsync(int categoryId, UpsertProjectCategoryRequest request, CancellationToken cancellationToken) => SendAsync<ProjectCategoryResponse>(HttpMethod.Put, $"api/project-categories/{categoryId}", request, cancellationToken);
     public Task<IReadOnlyList<ProjectTaskStatusResponse>> GetStatusesAsync(CancellationToken cancellationToken) => GetAsync<IReadOnlyList<ProjectTaskStatusResponse>>("api/project-task-statuses?includeInactive=false", cancellationToken);
+    public Task<IReadOnlyList<ProjectTaskStatusResponse>> GetStatusesAsync(bool includeInactive, CancellationToken cancellationToken) => GetAsync<IReadOnlyList<ProjectTaskStatusResponse>>($"api/project-task-statuses?includeInactive={includeInactive}", cancellationToken);
+    public Task<ProjectTaskStatusResponse> CreateStatusAsync(UpsertProjectTaskStatusRequest request, CancellationToken cancellationToken) => SendAsync<ProjectTaskStatusResponse>(HttpMethod.Post, "api/project-task-statuses", request, cancellationToken);
+    public Task<ProjectTaskStatusResponse> UpdateStatusAsync(int statusId, UpsertProjectTaskStatusRequest request, CancellationToken cancellationToken) => SendAsync<ProjectTaskStatusResponse>(HttpMethod.Put, $"api/project-task-statuses/{statusId}", request, cancellationToken);
     public Task<IReadOnlyList<CurrencyResponse>> GetCurrenciesAsync(CancellationToken cancellationToken) => GetAsync<IReadOnlyList<CurrencyResponse>>("api/currencies?includeInactive=false", cancellationToken);
+    public Task<IReadOnlyList<CurrencyResponse>> GetCurrenciesAsync(bool includeInactive, CancellationToken cancellationToken) => GetAsync<IReadOnlyList<CurrencyResponse>>($"api/currencies?includeInactive={includeInactive}", cancellationToken);
+    public Task<CurrencyResponse> UpsertCurrencyAsync(UpsertCurrencyRequest request, CancellationToken cancellationToken) => SendAsync<CurrencyResponse>(HttpMethod.Put, $"api/currencies/{Uri.EscapeDataString(request.CurrencyCode)}", request, cancellationToken);
+    public Task<IReadOnlyList<ProjectPriorityResponse>> GetPrioritiesAsync(bool includeInactive, CancellationToken cancellationToken) => GetAsync<IReadOnlyList<ProjectPriorityResponse>>($"api/project-priorities?includeInactive={includeInactive}", cancellationToken);
+    public Task<ProjectPriorityResponse> UpdatePriorityAsync(int priorityId, UpdateProjectPriorityRequest request, CancellationToken cancellationToken) => SendAsync<ProjectPriorityResponse>(HttpMethod.Put, $"api/project-priorities/{priorityId}", request, cancellationToken);
     public Task<SyncTaskStatusResponse> SynchronizeTaskStatusAsync(SyncTaskStatusRequest request, CancellationToken cancellationToken) => SendAsync<SyncTaskStatusResponse>(HttpMethod.Post, "api/sync/task-status", request, cancellationToken);
 
     private async Task<T> GetAsync<T>(string path, CancellationToken cancellationToken) => await SendAsync<T>(HttpMethod.Get, path, null, cancellationToken);

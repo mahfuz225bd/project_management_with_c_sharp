@@ -47,11 +47,12 @@ public partial class EmployeeManagementViewModel(ProjectManagementApiClient apiC
     [RelayCommand]
     private async Task SaveEmployeeAsync() => await ExecuteAsync(async cancellationToken =>
     {
-        var response = EmployeeId == 0
+        var response = SelectedEmployee is null
             ? await apiClient.CreateEmployeeAsync(CreateRequest(), cancellationToken)
-            : await apiClient.UpdateEmployeeAsync(EmployeeId, UpdateRequest(), cancellationToken);
+            : await apiClient.UpdateEmployeeAsync(SelectedEmployee.EmployeeId, UpdateRequest(), cancellationToken);
         Apply(response);
         await LoadEmployeesAsync(cancellationToken);
+        SelectedEmployee = Employees.FirstOrDefault(employee => employee.EmployeeId == response.EmployeeId);
         StatusMessage = "Employee saved to the central database.";
     });
 
@@ -67,7 +68,14 @@ public partial class EmployeeManagementViewModel(ProjectManagementApiClient apiC
 
     private async Task LoadEmployeesAsync(CancellationToken cancellationToken)
     {
+        var selectedId = SelectedEmployee?.EmployeeId;
         Replace(await apiClient.GetEmployeesAsync(SearchText, IncludeInactive, cancellationToken));
+        if (selectedId.HasValue)
+        {
+            SelectedEmployee = Employees.FirstOrDefault(employee => employee.EmployeeId == selectedId.Value);
+            if (SelectedEmployee is null)
+                ResetEditor("The selected Employee is no longer in this filtered list.");
+        }
         StatusMessage = Employees.Count == 0 ? "No Employees match the current search." : $"Loaded {Employees.Count} Employee record(s).";
     }
 

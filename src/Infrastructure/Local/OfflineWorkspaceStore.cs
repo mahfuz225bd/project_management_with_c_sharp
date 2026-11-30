@@ -159,7 +159,9 @@ public sealed partial class SqliteLocalStore
     {
         ["$employeeId"] = employeeId, ["$projectId"] = project.ProjectId, ["$projectName"] = project.ProjectName, ["$managerName"] = project.ProjectManagerName,
         ["$categoryName"] = project.CategoryName, ["$priority"] = project.Priority, ["$priorityName"] = project.PriorityName, ["$statusId"] = project.StatusId,
-        ["$statusName"] = project.StatusName, ["$completion"] = project.PercentageOfCompletion, ["$currencyCode"] = project.CurrencyCode,
+        // Legacy Projects can have no currency until the user repairs the configuration.
+        // Preserve their readability in the existing non-null local cache column.
+        ["$statusName"] = project.StatusName, ["$completion"] = project.PercentageOfCompletion, ["$currencyCode"] = project.CurrencyCode ?? string.Empty,
         ["$isArchived"] = project.IsArchived ? 1 : 0, ["$recordVersion"] = project.RecordVersion, ["$cachedAt"] = DateTimeOffset.UtcNow.ToString("O")
     };
 
@@ -168,7 +170,9 @@ public sealed partial class SqliteLocalStore
         ["$employeeId"] = employeeId, ["$taskId"] = task.TaskId, ["$taskName"] = task.TaskName, ["$projectId"] = projectId,
         ["$assignedEmployeeId"] = task.AssignedEmployeeId, ["$assignedEmployeeName"] = task.AssignedEmployeeName,
         ["$beginDate"] = task.BeginDate?.ToString("O", System.Globalization.CultureInfo.InvariantCulture), ["$endDate"] = task.EndDate?.ToString("O", System.Globalization.CultureInfo.InvariantCulture), ["$costInDays"] = task.CostInDays,
-        ["$cost"] = task.Cost, ["$currencyCode"] = task.CurrencyCode, ["$priority"] = task.Priority, ["$statusId"] = task.StatusId,
+        // Older projects may not yet have a configured currency. Keep their tasks cacheable;
+        // the API contract intentionally models the inherited currency as nullable.
+        ["$cost"] = task.Cost, ["$currencyCode"] = task.CurrencyCode ?? string.Empty, ["$priority"] = task.Priority, ["$statusId"] = task.StatusId,
         ["$statusName"] = task.StatusName, ["$completion"] = task.CompletionPercentage, ["$isArchived"] = task.IsArchived ? 1 : 0,
         ["$recordVersion"] = task.RecordVersion, ["$cachedAt"] = DateTimeOffset.UtcNow.ToString("O")
     };

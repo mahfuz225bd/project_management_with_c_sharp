@@ -70,6 +70,21 @@ public sealed class ProjectConfigurationService(IProjectConfigurationRepository 
         return new CurrencyResponse(code, name, request.IsActive);
     }
 
+    public async Task<IReadOnlyList<ProjectPriorityResponse>> GetPrioritiesAsync(bool includeInactive, CancellationToken cancellationToken) =>
+        (await configuration.GetPrioritiesAsync(includeInactive, cancellationToken)).Select(x => new ProjectPriorityResponse(x.PriorityId, x.PriorityName, x.IsActive)).ToArray();
+
+    public async Task<ProjectPriorityResponse> UpdatePriorityAsync(RequestActor actor, int priorityId, UpdateProjectPriorityRequest request, CancellationToken cancellationToken)
+    {
+        EnsureAdministrator(actor);
+        if (priorityId is < 1 or > 3)
+            throw new DomainValidationException("Priority ID must be 1 (Low), 2 (Medium), or 3 (High); the priority scale is fixed.");
+        var name = NormalizeName(request.PriorityName, "Priority name");
+        if (!await configuration.UpdatePriorityAsync(priorityId, name, request.IsActive, cancellationToken))
+            throw new KeyNotFoundException("Priority was not found. Install the additive project-priority configuration script first.");
+        return (await configuration.GetPrioritiesAsync(includeInactive: true, cancellationToken)).Where(x => x.PriorityId == priorityId)
+            .Select(x => new ProjectPriorityResponse(x.PriorityId, x.PriorityName, x.IsActive)).Single();
+    }
+
     private static void EnsureAdministrator(RequestActor actor)
     {
         if (actor.Role != UserRole.Administrator)

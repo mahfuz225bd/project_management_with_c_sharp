@@ -82,6 +82,9 @@ public sealed class ProjectService(
         if (string.IsNullOrWhiteSpace(request.ProjectName))
             throw new DomainValidationException("Project name is required.");
         ProjectTaskRules.ValidatePriority(request.Priority);
+        var priority = (await configuration.GetPrioritiesAsync(includeInactive: false, cancellationToken)).FirstOrDefault(x => x.PriorityId == request.Priority);
+        if (priority is null)
+            throw new DomainValidationException("Priority must be active.");
         ProjectTaskRules.ValidateDateRange(request.BeginDate, request.EndDate, "Project");
         ProjectTaskRules.ValidateNonNegative(request.Budget, "Project budget");
         ProjectTaskRules.ValidateNonNegative(request.BudgetInDays, "Estimated effort budget");
@@ -118,7 +121,7 @@ public sealed class ProjectService(
             ? await configuration.GetCategoryAsync(categoryId, cancellationToken)
             : null;
         var status = await configuration.GetStatusAsync(project.Status, cancellationToken) ?? throw new KeyNotFoundException("Project status was not found.");
-        return new ProjectListItemResponse(project.ProjectId, project.ProjectName, FullName(manager), category?.CategoryName, project.Priority, PriorityName(project.Priority), project.Status, status.StatusName, project.PercentageOfCompletion, project.CurrencyCode, project.IsArchived, project.RecordVersion);
+        return new ProjectListItemResponse(project.ProjectId, project.ProjectName, FullName(manager), category?.CategoryName, project.Priority, await PriorityNameAsync(project.Priority, cancellationToken), project.Status, status.StatusName, project.PercentageOfCompletion, project.CurrencyCode, project.IsArchived, project.RecordVersion);
     }
 
     private async Task<ProjectResponse> ToResponseAsync(Project project, CancellationToken cancellationToken)
@@ -128,7 +131,7 @@ public sealed class ProjectService(
             ? await configuration.GetCategoryAsync(categoryId, cancellationToken)
             : null;
         var status = await configuration.GetStatusAsync(project.Status, cancellationToken) ?? throw new KeyNotFoundException("Project status was not found.");
-        return new ProjectResponse(project.ProjectId, project.ProjectName, project.Notes, project.EmployeeId, FullName(manager), project.CategoryId, category?.CategoryName, project.BeginDate, project.EndDate, project.Budget, project.BudgetInDays, project.CurrencyCode, project.Priority, PriorityName(project.Priority), project.Status, status.StatusName, project.PercentageOfCompletion, project.Location, project.IsArchived, project.ArchivedAt, project.RecordVersion);
+        return new ProjectResponse(project.ProjectId, project.ProjectName, project.Notes, project.EmployeeId, FullName(manager), project.CategoryId, category?.CategoryName, project.BeginDate, project.EndDate, project.Budget, project.BudgetInDays, project.CurrencyCode, project.Priority, await PriorityNameAsync(project.Priority, cancellationToken), project.Status, status.StatusName, project.PercentageOfCompletion, project.Location, project.IsArchived, project.ArchivedAt, project.RecordVersion);
     }
 
     private static void EnsureAdministrator(RequestActor actor)
@@ -144,7 +147,13 @@ public sealed class ProjectService(
     }
 
     private static string FullName(Employee employee) => $"{employee.Profile.FirstName} {employee.Profile.LastName}";
-    private static string PriorityName(int priority) => priority switch { 1 => "Low", 2 => "Medium", 3 => "High", _ => throw new DomainValidationException("Invalid priority.") };
+    private async Task<string> PriorityNameAsync(int priority, CancellationToken cancellationToken)
+    {
+        if (priority is < 1 or > 3)
+            return $"Unknown ({priority})";
+        return (await configuration.GetPrioritiesAsync(includeInactive: true, cancellationToken)).FirstOrDefault(x => x.PriorityId == priority)?.PriorityName
+            ?? throw new InvalidOperationException("Priority configuration is missing. Apply db/scripts/create_project_priorities.sql.");
+    }
     private static string Summary(Project project) => $"{{\"name\":\"{project.ProjectName.Replace("\"", "\\\"")}\",\"statusId\":{project.Status},\"archived\":{project.IsArchived.ToString().ToLowerInvariant()}}}";
 
     private static CreateProjectRequest ToCreateRequest(UpdateProjectRequest request) => new()

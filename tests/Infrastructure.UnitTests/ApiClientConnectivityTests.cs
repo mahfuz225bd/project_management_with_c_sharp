@@ -60,6 +60,7 @@ public sealed class ApiClientConnectivityTests
         _ = await client.GetEmployeeAsync(7, CancellationToken.None);
         _ = await client.CreateEmployeeAsync(new CreateEmployeeRequest { FirstName = "Eve", LastName = "Example", Email = "eve@example.test", JobTitle = "Engineer", Username = "eve" }, CancellationToken.None);
         _ = await client.UpdateEmployeeAsync(7, new UpdateEmployeeRequest { FirstName = "Eve", LastName = "Example", Email = "eve@example.test", JobTitle = "Engineer", Username = "eve" }, CancellationToken.None);
+        _ = await client.UpdateEmployeeAsync(0, new UpdateEmployeeRequest { FirstName = "Admin", LastName = "User", Email = "admin@example.test", JobTitle = "Administrator", Username = "admin" }, CancellationToken.None);
         await client.DeactivateEmployeeAsync(7, CancellationToken.None);
         _ = await client.GetCategoriesAsync(includeInactive: true, CancellationToken.None);
         _ = await client.CreateCategoryAsync(new UpsertProjectCategoryRequest { CategoryName = "Research", IsActive = true }, CancellationToken.None);
@@ -71,6 +72,7 @@ public sealed class ApiClientConnectivityTests
             (HttpMethod.Get, "/api/employees/7"),
             (HttpMethod.Post, "/api/employees"),
             (HttpMethod.Put, "/api/employees/7"),
+            (HttpMethod.Put, "/api/employees/0"),
             (HttpMethod.Delete, "/api/employees/7"),
             (HttpMethod.Get, "/api/project-categories?includeInactive=True"),
             (HttpMethod.Post, "/api/project-categories"),
@@ -103,6 +105,32 @@ public sealed class ApiClientConnectivityTests
         Assert.Equal("In Progress", Assert.Single(statuses).StatusName);
         Assert.Equal("USD", Assert.Single(currencies).CurrencyCode);
         Assert.Equal(ExpectedActiveProjectLookupPaths, paths);
+    }
+
+    [Fact]
+    public async Task PriorityConfigurationUsesStableListAndUpdateRoutes()
+    {
+        var priority = new ProjectPriorityResponse(1, "Low", true);
+        var calls = new List<(HttpMethod Method, string Path)>();
+        using var httpClient = new HttpClient(new StubHandler((request, _) =>
+        {
+            calls.Add((request.Method, request.RequestUri!.PathAndQuery));
+            object payload = request.Method == HttpMethod.Get ? new[] { priority } : priority;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(JsonSerializer.Serialize(payload, WebJsonOptions), System.Text.Encoding.UTF8, "application/json")
+            });
+        })) { BaseAddress = new Uri("http://localhost:5206/") };
+        var client = new ProjectManagementApiClient(httpClient);
+
+        Assert.Equal(priority, Assert.Single(await client.GetPrioritiesAsync(includeInactive: true, CancellationToken.None)));
+        Assert.Equal(priority, await client.UpdatePriorityAsync(1, new UpdateProjectPriorityRequest { PriorityName = "Low", IsActive = true }, CancellationToken.None));
+
+        Assert.Equal(new[]
+        {
+            (HttpMethod.Get, "/api/project-priorities?includeInactive=True"),
+            (HttpMethod.Put, "/api/project-priorities/1")
+        }, calls);
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> sendAsync) : HttpMessageHandler

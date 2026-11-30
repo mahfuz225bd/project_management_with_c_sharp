@@ -8,3 +8,6 @@ public sealed record ProjectTaskStatus(int StatusId, string StatusName, decimal 
 
 /// <summary>Valid ISO 4217 project currency made available by an administrator.</summary>
 public sealed record Currency(string CurrencyCode, string CurrencyName, bool IsActive);
+
+/// <summary>Administrator-managed label/availability for one of the stable priority values 1, 2, or 3.</summary>
+public sealed record ProjectPriority(int PriorityId, string PriorityName, bool IsActive);

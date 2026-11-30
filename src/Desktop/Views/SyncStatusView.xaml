@@ -8,7 +8,7 @@
         <TextBlock Text="{x:Bind ViewModel.ConnectionState, Mode=OneWay}" FontSize="18" AutomationProperties.Name="Connection status" />
         <InfoBar IsOpen="True" Severity="Informational" Message="{x:Bind ViewModel.PendingMessage, Mode=OneWay}" />
         <TextBlock Text="{x:Bind ViewModel.DetailMessage, Mode=OneWay}" TextWrapping="Wrap" />
-        <Button Content="Refresh synchronization status" Command="{x:Bind ViewModel.RefreshCommand}" AutomationProperties.Name="Refresh synchronization status" />
+        <CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Refresh" Label="Refresh synchronization status" Command="{x:Bind ViewModel.RefreshCommand}" AutomationProperties.Name="Refresh synchronization status" /></CommandBar>
         <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Visibility="{x:Bind ViewModel.BusyVisibility, Mode=OneWay}" HorizontalAlignment="Left" />
     </StackPanel>
 </UserControl>

@@ -23,9 +23,6 @@
             <NavigationViewItem Content="Projects" Tag="Projects">
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Library" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem Content="Tasks" Tag="Tasks">
-                <NavigationViewItem.Icon><SymbolIcon Symbol="Paste" /></NavigationViewItem.Icon>
-            </NavigationViewItem>
             <NavigationViewItem Content="Employees" Tag="Employees">
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Contact" /></NavigationViewItem.Icon>
             </NavigationViewItem>
@@ -58,9 +55,10 @@
                 <InfoBar Grid.Row="1" Margin="0,12,0,0" IsOpen="True" Severity="Warning" Title="Login and authorization are disabled" Message="All callers have Administrator access. Use only on an isolated trusted development machine; do not expose this API to a network." />
 
                 <ScrollViewer Grid.Row="2" Margin="0,20,0,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <Grid MaxWidth="1040" HorizontalAlignment="Left">
+                    <Grid HorizontalAlignment="Stretch">
                         <Grid Visibility="{x:Bind ViewModel.DashboardVisibility, Mode=OneWay}" RowSpacing="24">
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
@@ -99,6 +97,40 @@
                                     </Border>
                                 </Grid>
                             </StackPanel>
+                            <StackPanel Grid.Row="2" Spacing="12">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"><StackPanel><TextBlock Text="Active Projects"/><TextBlock Text="{x:Bind ViewModel.ActiveProjectCount, Mode=OneWay}" FontSize="26" FontWeight="SemiBold"/></StackPanel></Border>
+                                    <Border Grid.Column="1" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"><StackPanel><TextBlock Text="Completed Projects"/><TextBlock Text="{x:Bind ViewModel.CompletedProjectCount, Mode=OneWay}" FontSize="26" FontWeight="SemiBold"/></StackPanel></Border>
+                                    <Border Grid.Column="2" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"><StackPanel><TextBlock Text="Deferred / Waiting"/><TextBlock Text="{x:Bind ViewModel.DeferredProjectCount, Mode=OneWay}" FontSize="26" FontWeight="SemiBold"/></StackPanel></Border>
+                                    <Border Grid.Column="3" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"><StackPanel><TextBlock Text="Total Tasks"/><TextBlock Text="{x:Bind ViewModel.TotalTaskCount, Mode=OneWay}" FontSize="26" FontWeight="SemiBold"/></StackPanel></Border>
+                                    <Border Grid.Column="4" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"><StackPanel><TextBlock Text="Pending Tasks"/><TextBlock Text="{x:Bind ViewModel.PendingTaskCount, Mode=OneWay}" FontSize="26" FontWeight="SemiBold"/></StackPanel></Border>
+                                    <Border Grid.Column="5" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"><StackPanel><TextBlock Text="Completed Tasks"/><TextBlock Text="{x:Bind ViewModel.CompletedTaskCount, Mode=OneWay}" FontSize="26" FontWeight="SemiBold"/></StackPanel></Border>
+                                    <Border Grid.Column="6" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"><StackPanel><TextBlock Text="Overdue Tasks"/><TextBlock Text="{x:Bind ViewModel.OverdueTaskCount, Mode=OneWay}" FontSize="26" FontWeight="SemiBold"/></StackPanel></Border>
+                                </Grid>
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="8">
+                                        <StackPanel Spacing="8">
+                                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Upcoming Task deadlines" FontSize="18" FontWeight="SemiBold"/><CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Refresh" Label="Refresh" Command="{x:Bind ViewModel.RefreshDashboardCommand}"/></CommandBar></Grid>
+                                            <ProgressRing IsActive="{x:Bind ViewModel.IsDashboardBusy, Mode=OneWay}" Width="24" Height="24"/>
+                                            <TextBlock Text="{x:Bind ViewModel.DashboardMessage, Mode=OneWay}" TextWrapping="Wrap" Opacity="0.75"/>
+                                            <ListView ItemsSource="{x:Bind ViewModel.UpcomingTasks}" MaxHeight="240" AutomationProperties.Name="Upcoming task deadlines">
+                                                <ListView.ItemTemplate><DataTemplate><Grid ColumnSpacing="12" Padding="4"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="{Binding TaskName}" FontWeight="SemiBold"/><TextBlock Text="{Binding StatusName}" Opacity="0.72"/></StackPanel><TextBlock Grid.Column="1" Text="{Binding EndDate}" VerticalAlignment="Center"/></Grid></DataTemplate></ListView.ItemTemplate>
+                                            </ListView>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="8">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="Project chat" FontSize="18" FontWeight="SemiBold"/>
+                                            <InfoBar IsOpen="True" Severity="Informational" Message="Chat service is not configured. Messages will not be sent."/>
+                                            <ListView IsEnabled="False" MinHeight="80" AutomationProperties.Name="Project chat history"/>
+                                            <TextBox IsEnabled="False" PlaceholderText="Chat is unavailable until a backend is configured." AutomationProperties.Name="Project chat message"/>
+                                            <CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton IsEnabled="False" Icon="Send" Label="Send message" AutomationProperties.Name="Send chat message"/></CommandBar>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
                         </Grid>
 
                         <Grid Visibility="{x:Bind ViewModel.SettingsVisibility, Mode=OneWay}" RowSpacing="24">
@@ -129,7 +161,7 @@
                                     </Grid>
                                 </Border>
                             </StackPanel>
-                            <views:ProjectCategoryManagementView Grid.Row="2" />
+                            <views:SettingsManagementView Grid.Row="2" />
                         </Grid>
 
                         <views:ProjectWorkspace Visibility="{x:Bind ViewModel.ProjectWorkspaceVisibility, Mode=OneWay}" />

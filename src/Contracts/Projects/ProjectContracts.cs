@@ -78,8 +78,22 @@ public sealed record UpsertCurrencyRequest
     public required bool IsActive { get; init; }
 }
 
+/// <summary>Stable priority value configured by an Administrator.</summary>
+public sealed record ProjectPriorityResponse(int PriorityId, string PriorityName, bool IsActive);
+
+/// <summary>Rename or activate/deactivate one of the existing priority values.</summary>
+public sealed record UpdateProjectPriorityRequest
+{
+    [Required, MaxLength(50)] public required string PriorityName { get; init; }
+    public required bool IsActive { get; init; }
+}
+
 /// <summary>Compact Task representation for the reusable Project task grid.</summary>
-public sealed record TaskListItemResponse(int TaskId, string TaskName, int AssignedEmployeeId, string AssignedEmployeeName, DateOnly? BeginDate, DateOnly? EndDate, decimal? CostInDays, decimal? Cost, string? CurrencyCode, int Priority, int StatusId, string StatusName, decimal CompletionPercentage, bool IsArchived, long RecordVersion);
+public sealed record TaskListItemResponse(int TaskId, string TaskName, int AssignedEmployeeId, string AssignedEmployeeName, DateOnly? BeginDate, DateOnly? EndDate, decimal? CostInDays, decimal? Cost, string? CurrencyCode, int Priority, int StatusId, string StatusName, decimal CompletionPercentage, bool IsArchived, long RecordVersion)
+{
+    public string BeginDateDisplay => BeginDate?.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "—";
+    public string EndDateDisplay => EndDate?.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "—";
+}
 
 /// <summary>Complete Task representation used by the editor and details panel.</summary>
 public sealed record TaskResponse(int TaskId, string TaskName, string? Description, int ProjectId, string ProjectName, int AssignedEmployeeId, string AssignedEmployeeName, DateOnly? BeginDate, DateOnly? EndDate, decimal? CostInDays, decimal? Cost, string? CurrencyCode, int Priority, int StatusId, string StatusName, decimal CompletionPercentage, int CreatedByEmployeeId, string CreatedByEmployeeName, bool IsArchived, DateTimeOffset? ArchivedAt, long RecordVersion);

@@ -46,5 +46,13 @@ public static class ProjectConfigurationEndpoints
                 throw new ProjectManagement.Domain.DomainValidationException("The route and payload currency codes must match.");
             return TypedResults.Ok(await service.UpsertCurrencyAsync(RequestActorAccessor.Get(), request, cancellationToken));
         }).WithName("UpsertCurrency").WithSummary("Create or update an allowed currency").Produces<CurrencyResponse>();
+
+        var priorities = app.MapGroup("/api/project-priorities").WithTags("Project priorities");
+        priorities.MapGet("/", async Task<Ok<IReadOnlyList<ProjectPriorityResponse>>> (ProjectConfigurationService service, CancellationToken cancellationToken, bool includeInactive = false) =>
+            TypedResults.Ok(await service.GetPrioritiesAsync(includeInactive, cancellationToken)))
+            .WithName("GetProjectPriorities").WithSummary("List the stable Low/Medium/High priority configuration").Produces<IReadOnlyList<ProjectPriorityResponse>>();
+        priorities.MapPut("/{priorityId:int}", async Task<Ok<ProjectPriorityResponse>> (int priorityId, UpdateProjectPriorityRequest request, HttpContext context, ProjectConfigurationService service, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await service.UpdatePriorityAsync(RequestActorAccessor.Get(), priorityId, request, cancellationToken)))
+            .WithName("UpdateProjectPriority").WithSummary("Rename or deactivate a stable priority value").Produces<ProjectPriorityResponse>();
     }
 }

@@ -11,11 +11,18 @@ namespace Desktop;
 /// </summary>
 public sealed partial class MainPage : Page
 {
-    public MainPageViewModel ViewModel { get; } = new();
+    public MainPageViewModel ViewModel { get; } = new(App.ApiClient);
 
     public MainPage()
     {
         InitializeComponent();
+        Loaded += OnLoaded;
+    }
+
+    private async void OnLoaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs args)
+    {
+        Loaded -= OnLoaded;
+        await ViewModel.LoadDashboardAsync();
     }
 
     private void OnNavigationSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

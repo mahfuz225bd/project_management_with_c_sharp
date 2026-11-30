@@ -25,6 +25,30 @@ Content-Type: application/json
 ### List shared statuses
 GET {{baseUrl}}/api/project-task-statuses
 
+### List active configured priorities (requires db/scripts/create_project_priorities.sql)
+GET {{baseUrl}}/api/project-priorities?includeInactive=false
+
+### List all configured priorities, including inactive values
+GET {{baseUrl}}/api/project-priorities?includeInactive=true
+
+### Rename/deactivate stable priority 1 (keep the fixed 1-3 scale)
+PUT {{baseUrl}}/api/project-priorities/1
+Content-Type: application/json
+
+{
+  "priorityName": "Low",
+  "isActive": true
+}
+
+### Invalid priority ID should return a validation error
+PUT {{baseUrl}}/api/project-priorities/4
+Content-Type: application/json
+
+{
+  "priorityName": "Extra",
+  "isActive": true
+}
+
 ### List Project Tasks
 GET {{baseUrl}}/api/tasks/project/1
 
