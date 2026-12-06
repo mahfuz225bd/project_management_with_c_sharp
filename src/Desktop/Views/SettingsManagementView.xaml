@@ -3,7 +3,7 @@
     <StackPanel Spacing="12">
         <TextBlock Text="Configuration" Style="{StaticResource SubtitleTextBlockStyle}" />
         <TabView IsAddTabButtonVisible="False" CanDragTabs="False">
-            <TabViewItem Header="Project categories"><views:ProjectCategoryManagementView /></TabViewItem>
+            <TabViewItem Header="Project categories"><views:ProjectCategoryManagementView x:Name="CategoriesView" /></TabViewItem>
             <TabViewItem Header="Project statuses">
                 <StackPanel Spacing="12">
                     <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Shared Project and Task statuses" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/><CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Refresh" Label="Refresh" Command="{x:Bind ViewModel.RefreshCommand}"/><AppBarButton Icon="Add" Label="New status" Command="{x:Bind ViewModel.NewStatusCommand}"/></CommandBar></Grid>

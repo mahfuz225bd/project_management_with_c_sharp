@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.UI.Xaml;
 using ProjectManagement.Contracts.Employees;
 using ProjectManagement.Infrastructure.Http;
@@ -8,8 +9,9 @@ using ProjectManagement.Infrastructure.Http;
 namespace Desktop.ViewModels;
 
 /// <summary>Desktop employee directory CRUD state. Credential management is intentionally excluded.</summary>
-public partial class EmployeeManagementViewModel(ProjectManagementApiClient apiClient) : ObservableObject
+public partial class EmployeeManagementViewModel : ObservableObject, IRecipient<ManagementDataChangedMessage>
 {
+    private readonly ProjectManagementApiClient apiClient;
     public ObservableCollection<EmployeeResponse> Employees { get; } = [];
 
     [ObservableProperty] public partial EmployeeResponse? SelectedEmployee { get; set; }
@@ -34,11 +36,32 @@ public partial class EmployeeManagementViewModel(ProjectManagementApiClient apiC
     [ObservableProperty] public partial string Notes { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IsEnabled { get; set; } = true;
 
+    private int _searchGeneration;
+    private int? _pendingEmployeeSelectionId;
+    private bool _selectionLoadRunning;
+    private bool _employeeRefreshPending;
+    private bool _searchRefreshPending;
+
+    public EmployeeManagementViewModel(ProjectManagementApiClient apiClient)
+    {
+        this.apiClient = apiClient;
+        WeakReferenceMessenger.Default.Register(this);
+    }
+
     public Visibility BusyVisibility => IsBusy ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ExistingEmployeeVisibility => EmployeeId > 0 ? Visibility.Visible : Visibility.Collapsed;
     partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(BusyVisibility));
     partial void OnEmployeeIdChanged(int value) => OnPropertyChanged(nameof(ExistingEmployeeVisibility));
-    partial void OnSelectedEmployeeChanged(EmployeeResponse? value) { if (value is not null) _ = LoadEmployeeAsync(value.EmployeeId); }
+    partial void OnSelectedEmployeeChanged(EmployeeResponse? value)
+    {
+        if (value is not null)
+        {
+            _pendingEmployeeSelectionId = value.EmployeeId;
+            _ = DrainSelectionLoadsAsync();
+        }
+    }
+    partial void OnSearchTextChanged(string value) => QueueSearch();
+    partial void OnIncludeInactiveChanged(bool value) => QueueSearch(immediate: true);
 
     [RelayCommand] public async Task LoadAsync() => await ExecuteAsync(LoadEmployeesAsync);
     [RelayCommand] private async Task SearchAsync() => await ExecuteAsync(LoadEmployeesAsync);
@@ -53,6 +76,7 @@ public partial class EmployeeManagementViewModel(ProjectManagementApiClient apiC
         Apply(response);
         await LoadEmployeesAsync(cancellationToken);
         SelectedEmployee = Employees.FirstOrDefault(employee => employee.EmployeeId == response.EmployeeId);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Employees"));
         StatusMessage = "Employee saved to the central database.";
     });
 
@@ -64,7 +88,36 @@ public partial class EmployeeManagementViewModel(ProjectManagementApiClient apiC
         await apiClient.DeactivateEmployeeAsync(EmployeeId, cancellationToken);
         ResetEditor("Employee deactivated.");
         await LoadEmployeesAsync(cancellationToken);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Employees"));
     });
+
+    public void Receive(ManagementDataChangedMessage message)
+    {
+        if (ReferenceEquals(message.Source, this) || message.Value != "Employees")
+            return;
+        if (IsBusy)
+            _employeeRefreshPending = true;
+        else
+            _ = ExecuteAsync(LoadEmployeesAsync);
+    }
+
+    private void QueueSearch(bool immediate = false)
+    {
+        var generation = Interlocked.Increment(ref _searchGeneration);
+        _ = RunSearchWhenSettledAsync(generation, immediate);
+    }
+
+    private async Task RunSearchWhenSettledAsync(int generation, bool immediate)
+    {
+        if (!immediate)
+            await Task.Delay(300);
+        if (generation != Volatile.Read(ref _searchGeneration))
+            return;
+        if (IsBusy)
+            _searchRefreshPending = true;
+        else
+            await ExecuteAsync(LoadEmployeesAsync);
+    }
 
     private async Task LoadEmployeesAsync(CancellationToken cancellationToken)
     {
@@ -82,6 +135,26 @@ public partial class EmployeeManagementViewModel(ProjectManagementApiClient apiC
     private async Task LoadEmployeeAsync(int employeeId)
     {
         await ExecuteAsync(async cancellationToken => Apply(await apiClient.GetEmployeeAsync(employeeId, cancellationToken)));
+    }
+
+    private async Task DrainSelectionLoadsAsync()
+    {
+        if (_selectionLoadRunning || IsBusy) return;
+        _selectionLoadRunning = true;
+        try
+        {
+            while (_pendingEmployeeSelectionId is { } employeeId && !IsBusy)
+            {
+                _pendingEmployeeSelectionId = null;
+                await LoadEmployeeAsync(employeeId);
+            }
+        }
+        finally
+        {
+            _selectionLoadRunning = false;
+            if (_pendingEmployeeSelectionId.HasValue && !IsBusy)
+                _ = DrainSelectionLoadsAsync();
+        }
     }
 
     private CreateEmployeeRequest CreateRequest() => new()
@@ -118,7 +191,22 @@ public partial class EmployeeManagementViewModel(ProjectManagementApiClient apiC
         catch (ApiException exception) { StatusMessage = exception.Message; }
         catch (HttpRequestException) { StatusMessage = "The API is unreachable. No Employee changes were saved."; }
         catch (Exception exception) { Desktop.DesktopDiagnostics.Write(exception, "Employee management"); StatusMessage = "Employee operation failed. Check the local diagnostic log."; }
-        finally { IsBusy = false; }
+        finally
+        {
+            IsBusy = false;
+            if (_pendingEmployeeSelectionId.HasValue)
+                _ = DrainSelectionLoadsAsync();
+            else if (_employeeRefreshPending)
+            {
+                _employeeRefreshPending = false;
+                _ = ExecuteAsync(LoadEmployeesAsync);
+            }
+            else if (_searchRefreshPending)
+            {
+                _searchRefreshPending = false;
+                _ = ExecuteAsync(LoadEmployeesAsync);
+            }
+        }
     }
     private void Replace(IEnumerable<EmployeeResponse> values) { Employees.Clear(); foreach (var value in values) Employees.Add(value); }
     private static string? EmptyToNull(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -17,6 +17,8 @@ public sealed partial class ProjectWorkspace : UserControl
         Loaded += OnLoaded;
     }
 
+    public Task RefreshAsync() => ViewModel.RefreshAsync();
+
     private async void OnLoaded(object sender, RoutedEventArgs args)
     {
         Loaded -= OnLoaded;

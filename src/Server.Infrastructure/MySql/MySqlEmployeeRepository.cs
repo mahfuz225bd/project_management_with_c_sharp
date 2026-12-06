@@ -73,7 +73,7 @@ public sealed class MySqlEmployeeRepository(MySqlConnectionFactory connectionFac
                    username AS Username, password_hash AS PasswordHash, role AS Role, is_enabled AS IsEnabled
             FROM employees
             WHERE (@includeInactive = TRUE OR is_enabled = TRUE)
-              AND (@search IS NULL OR first_name LIKE @pattern OR last_name LIKE @pattern OR email LIKE @pattern OR username LIKE @pattern)
+              AND (@search IS NULL OR first_name LIKE @pattern OR last_name LIKE @pattern OR CONCAT(first_name, ' ', last_name) LIKE @pattern OR email LIKE @pattern OR username LIKE @pattern OR job_title LIKE @pattern)
             ORDER BY is_enabled DESC, first_name, last_name, employee_id;
             """;
         var normalized = string.IsNullOrWhiteSpace(search) ? null : search.Trim();

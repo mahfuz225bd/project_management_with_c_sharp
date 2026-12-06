@@ -16,8 +16,18 @@ public sealed partial class MainPage : Page
     public MainPage()
     {
         InitializeComponent();
+        ViewModel.RefreshSection = RefreshSectionAsync;
         Loaded += OnLoaded;
     }
+
+    private Task RefreshSectionAsync(string section) => section switch
+    {
+        "Projects" => ProjectWorkspaceControl.RefreshAsync(),
+        "Employees" => EmployeeManagementControl.RefreshAsync(),
+        "Settings" => SettingsManagement.RefreshAsync(),
+        "Sync status" => SyncStatusControl.RefreshSectionAsync(),
+        _ => Task.CompletedTask
+    };
 
     private async void OnLoaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs args)
     {

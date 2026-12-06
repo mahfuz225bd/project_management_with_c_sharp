@@ -65,7 +65,7 @@ public sealed class TaskService(
     {
         EnsureAdministrator(actor);
         var before = await tasks.GetByIdAsync(taskId, cancellationToken) ?? throw new KeyNotFoundException("Task was not found.");
-        var (draft, completion) = await ValidateDraftAsync(ToCreateRequest(request), cancellationToken);
+        var (draft, completion) = await ValidateDraftAsync(ToCreateRequest(request), cancellationToken, before);
         if (!await tasks.UpdateAsync(taskId, draft, completion, request.RecordVersion, cancellationToken))
             throw new InvalidOperationException("The Task was changed by another user. Refresh and try again.");
         await projects.RecalculateCompletionAsync(before.ProjectId, cancellationToken);
@@ -136,13 +136,13 @@ public sealed class TaskService(
         await audit.WriteAsync(new AuditEvent(actor.EmployeeId, "TaskPermanentlyDeleted", "Task", taskId, "Succeeded", before.ProjectId, taskId, Summary(before), null), cancellationToken);
     }
 
-    private async Task<(TaskDraft Draft, decimal Completion)> ValidateDraftAsync(CreateTaskRequest request, CancellationToken cancellationToken)
+    private async Task<(TaskDraft Draft, decimal Completion)> ValidateDraftAsync(CreateTaskRequest request, CancellationToken cancellationToken, TaskItem? existing = null)
     {
         if (string.IsNullOrWhiteSpace(request.TaskName))
             throw new DomainValidationException("Task name is required.");
         ProjectTaskRules.ValidatePriority(request.Priority);
-        var priority = (await configuration.GetPrioritiesAsync(includeInactive: false, cancellationToken)).FirstOrDefault(x => x.PriorityId == request.Priority);
-        if (priority is null)
+        var priority = (await configuration.GetPrioritiesAsync(includeInactive: existing is not null, cancellationToken)).FirstOrDefault(x => x.PriorityId == request.Priority);
+        if (priority is null || (!priority.IsActive && existing?.Priority != request.Priority))
             throw new DomainValidationException("Priority must be active.");
         ProjectTaskRules.ValidateDateRange(request.BeginDate, request.EndDate, "Task");
         ProjectTaskRules.ValidateNonNegative(request.Cost, "Task cost");
@@ -155,7 +155,7 @@ public sealed class TaskService(
         if (!await employees.IsEnabledAsync(request.AssignedEmployeeId, cancellationToken))
             throw new DomainValidationException("Assigned Employee must be active.");
         var status = await configuration.GetStatusAsync(request.StatusId, cancellationToken);
-        if (status is not { IsActive: true })
+        if (status is null || (!status.IsActive && existing?.Status != request.StatusId))
             throw new DomainValidationException("Status must be active.");
         return (new TaskDraft(request.TaskName.Trim(), request.Description?.Trim(), request.ProjectId, request.AssignedEmployeeId, request.BeginDate, request.EndDate, request.CostInDays, request.Cost, request.Priority, request.StatusId), status.CompletionPercentage);
     }

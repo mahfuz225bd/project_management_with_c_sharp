@@ -15,6 +15,12 @@ public sealed partial class SettingsManagementView : UserControl
         Loaded += OnLoaded;
     }
 
+    public async Task RefreshAsync()
+    {
+        await ViewModel.LoadAsync();
+        await CategoriesView.RefreshAsync();
+    }
+
     private async void OnLoaded(object sender, RoutedEventArgs args)
     {
         Loaded -= OnLoaded;

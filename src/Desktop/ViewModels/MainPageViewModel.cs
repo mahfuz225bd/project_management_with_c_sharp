@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.UI.Xaml;
 using ProjectManagement.Contracts.Projects;
 using ProjectManagement.Infrastructure.Http;
@@ -9,8 +10,17 @@ namespace Desktop.ViewModels;
 /// <summary>
 /// Main shell ViewModel using CommunityToolkit.Mvvm source generators.
 /// </summary>
-public partial class MainPageViewModel(ProjectManagementApiClient apiClient) : ObservableObject
+public partial class MainPageViewModel : ObservableObject, IRecipient<ManagementDataChangedMessage>
 {
+    private readonly ProjectManagementApiClient apiClient;
+    private bool _dashboardRefreshPending;
+    public Func<string, Task>? RefreshSection { get; set; }
+
+    public MainPageViewModel(ProjectManagementApiClient apiClient)
+    {
+        this.apiClient = apiClient;
+        WeakReferenceMessenger.Default.Register(this);
+    }
     public System.Collections.ObjectModel.ObservableCollection<TaskListItemResponse> UpcomingTasks { get; } = [];
     [ObservableProperty]
     public partial string CurrentSection { get; set; } = "Dashboard";
@@ -22,6 +32,9 @@ public partial class MainPageViewModel(ProjectManagementApiClient apiClient) : O
     public Visibility SyncWorkspaceVisibility => CurrentSection == "Sync status" ? Visibility.Visible : Visibility.Collapsed;
 
     [ObservableProperty] public partial bool IsDashboardBusy { get; set; }
+    [ObservableProperty] public partial bool IsRefreshBusy { get; set; }
+    [ObservableProperty] public partial string RefreshMessage { get; set; } = string.Empty;
+    public Visibility RefreshBusyVisibility => IsRefreshBusy ? Visibility.Visible : Visibility.Collapsed;
     [ObservableProperty] public partial string DashboardMessage { get; set; } = "Dashboard data has not loaded yet.";
     [ObservableProperty] public partial int ActiveProjectCount { get; set; }
     [ObservableProperty] public partial int CompletedProjectCount { get; set; }
@@ -43,7 +56,19 @@ public partial class MainPageViewModel(ProjectManagementApiClient apiClient) : O
             _ = LoadDashboardAsync();
     }
 
+    partial void OnIsRefreshBusyChanged(bool value) => OnPropertyChanged(nameof(RefreshBusyVisibility));
+
     public void NavigateTo(string section) => CurrentSection = section;
+
+    public void Receive(ManagementDataChangedMessage message)
+    {
+        if (ReferenceEquals(message.Source, this))
+            return;
+        if (IsDashboardBusy)
+            _dashboardRefreshPending = true;
+        else
+            _ = LoadDashboardAsync();
+    }
 
     [RelayCommand]
     private void ShowDashboard() => CurrentSection = "Dashboard";
@@ -63,12 +88,39 @@ public partial class MainPageViewModel(ProjectManagementApiClient apiClient) : O
     [RelayCommand]
     public async Task RefreshDashboardAsync() => await LoadDashboardAsync();
 
+    [RelayCommand]
+    private async Task RefreshCurrentSectionAsync()
+    {
+        if (IsRefreshBusy)
+            return;
+        IsRefreshBusy = true;
+        RefreshMessage = "Refreshing…";
+        try
+        {
+            if (CurrentSection == "Dashboard")
+                await LoadDashboardAsync();
+            else if (RefreshSection is not null)
+                await RefreshSection(CurrentSection);
+            RefreshMessage = $"{CurrentSection} refreshed.";
+        }
+        catch (Exception exception)
+        {
+            Desktop.DesktopDiagnostics.Write(exception, "Manual section refresh");
+            RefreshMessage = $"{CurrentSection} could not be refreshed. Check the section message or local diagnostic log.";
+        }
+        finally
+        {
+            IsRefreshBusy = false;
+        }
+    }
+
     public async Task LoadDashboardAsync()
     {
         if (IsDashboardBusy)
             return;
 
         IsDashboardBusy = true;
+        _dashboardRefreshPending = false;
         try
         {
             var projects = await GetAllProjectsAsync();
@@ -105,6 +157,11 @@ public partial class MainPageViewModel(ProjectManagementApiClient apiClient) : O
         finally
         {
             IsDashboardBusy = false;
+            if (_dashboardRefreshPending)
+            {
+                _dashboardRefreshPending = false;
+                _ = LoadDashboardAsync();
+            }
         }
     }
 

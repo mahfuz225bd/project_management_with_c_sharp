@@ -91,6 +91,7 @@ public sealed record UpdateProjectPriorityRequest
 /// <summary>Compact Task representation for the reusable Project task grid.</summary>
 public sealed record TaskListItemResponse(int TaskId, string TaskName, int AssignedEmployeeId, string AssignedEmployeeName, DateOnly? BeginDate, DateOnly? EndDate, decimal? CostInDays, decimal? Cost, string? CurrencyCode, int Priority, int StatusId, string StatusName, decimal CompletionPercentage, bool IsArchived, long RecordVersion)
 {
+    public string ArchiveLabel => IsArchived ? "ARCHIVED" : string.Empty;
     public string BeginDateDisplay => BeginDate?.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "—";
     public string EndDateDisplay => EndDate?.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) ?? "—";
 }

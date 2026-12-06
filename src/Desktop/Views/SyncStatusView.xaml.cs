@@ -15,6 +15,8 @@ public sealed partial class SyncStatusView : UserControl
         Loaded += OnLoaded;
     }
 
+    public Task RefreshSectionAsync() => ViewModel.RefreshAsync();
+
     private async void OnLoaded(object sender, RoutedEventArgs args)
     {
         Loaded -= OnLoaded;

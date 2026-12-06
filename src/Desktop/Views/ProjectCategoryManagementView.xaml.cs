@@ -9,5 +9,6 @@ public sealed partial class ProjectCategoryManagementView : UserControl
 {
     public ProjectCategoryManagementViewModel ViewModel { get; } = new(App.ApiClient);
     public ProjectCategoryManagementView() { InitializeComponent(); Loaded += OnLoaded; }
+    public Task RefreshAsync() => ViewModel.LoadAsync();
     private async void OnLoaded(object sender, RoutedEventArgs args) { Loaded -= OnLoaded; await ViewModel.LoadAsync(); }
 }

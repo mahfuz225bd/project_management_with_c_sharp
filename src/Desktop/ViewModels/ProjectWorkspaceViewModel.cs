@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.UI.Xaml;
 using ProjectManagement.Contracts.Authentication;
 using ProjectManagement.Contracts.Employees;
@@ -12,8 +13,29 @@ using ProjectManagement.Infrastructure.Sync;
 namespace Desktop.ViewModels;
 
 /// <summary>MVVM state for the Project form, reusable Task grid, and Task details editor.</summary>
-public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiClient, ApiSession session, SqliteLocalStore localStore) : ObservableObject
+public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<ManagementDataChangedMessage>
 {
+    private readonly ProjectManagementApiClient apiClient;
+    private readonly ApiSession session;
+    private readonly SqliteLocalStore localStore;
+    private int? _loadedCategoryId;
+    private string? _loadedCurrencyCode;
+    private int? _loadedProjectPriority;
+    private int? _loadedTaskPriority;
+    private int? _loadedProjectStatus;
+    private int? _loadedTaskStatus;
+    private int? _pendingProjectSelectionId;
+    private bool _projectSelectionLoadRunning;
+    private bool _isReplacingProjectItems;
+    private readonly HashSet<string> _pendingDataRefreshes = [];
+
+    public ProjectWorkspaceViewModel(ProjectManagementApiClient apiClient, ApiSession session, SqliteLocalStore localStore)
+    {
+        this.apiClient = apiClient;
+        this.session = session;
+        this.localStore = localStore;
+        WeakReferenceMessenger.Default.Register(this);
+    }
     public ObservableCollection<ProjectListItemResponse> Projects { get; } = [];
     public ObservableCollection<TaskListItemResponse> Tasks { get; } = [];
     public ObservableCollection<EmployeeResponse> Employees { get; } = [];
@@ -26,6 +48,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     [ObservableProperty] public partial TaskListItemResponse? SelectedTask { get; set; }
     [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IncludeArchived { get; set; }
+    [ObservableProperty] public partial bool IncludeArchivedTasks { get; set; }
     [ObservableProperty] public partial string StatusMessage { get; set; } = "Load your authorized Projects.";
     [ObservableProperty] public partial bool IsBusy { get; set; }
     [ObservableProperty] public partial bool IsTaskEditorOpen { get; set; }
@@ -50,7 +73,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     [ObservableProperty] public partial string ProjectBudget { get; set; } = string.Empty;
     [ObservableProperty] public partial string ProjectEffortBudget { get; set; } = string.Empty;
     [ObservableProperty] public partial string CurrencyCode { get; set; } = string.Empty;
-    [ObservableProperty] public partial int? ProjectPriority { get; set; } = 2;
+    [ObservableProperty] public partial int? ProjectPriority { get; set; }
     [ObservableProperty] public partial int? ProjectStatusId { get; set; }
     [ObservableProperty] public partial decimal ProjectCompletion { get; set; }
     [ObservableProperty] public partial string ProjectLocation { get; set; } = string.Empty;
@@ -65,7 +88,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     [ObservableProperty] public partial DateTimeOffset TaskEndDate { get; set; } = Today;
     [ObservableProperty] public partial string TaskCostInDays { get; set; } = string.Empty;
     [ObservableProperty] public partial string TaskCost { get; set; } = string.Empty;
-    [ObservableProperty] public partial int? TaskPriority { get; set; } = 2;
+    [ObservableProperty] public partial int? TaskPriority { get; set; }
     [ObservableProperty] public partial int? TaskStatusId { get; set; }
     [ObservableProperty] public partial decimal TaskCompletion { get; set; }
     [ObservableProperty] public partial bool TaskIsArchived { get; set; }
@@ -79,6 +102,21 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     public string TaskPanelTitle => IsTaskDetailsMode ? "Task details" : TaskId == 0 ? "New task" : IsAdministrator ? "Edit task" : "Update task status";
     public string TaskBeginDateDisplay => TaskBeginDate.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
     public string TaskEndDateDisplay => TaskEndDate.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    public string TaskDetailsBeginDate => TaskDetails?.BeginDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+        ?? CurrentTaskSummary?.BeginDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "Not set";
+    public string TaskDetailsEndDate => TaskDetails?.EndDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+        ?? CurrentTaskSummary?.EndDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "Not set";
+    public string TaskDetailsDescription => string.IsNullOrWhiteSpace(TaskDetails?.Description) ? "Not set" : TaskDetails.Description;
+    public string TaskDetailsCostInDays => (TaskDetails?.CostInDays ?? CurrentTaskSummary?.CostInDays)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "Not set";
+    public string TaskDetailsCost => (TaskDetails?.Cost ?? CurrentTaskSummary?.Cost)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "Not set";
+    public string TaskDetailsCurrency => !string.IsNullOrWhiteSpace(TaskDetails?.CurrencyCode) ? TaskDetails.CurrencyCode
+        : !string.IsNullOrWhiteSpace(CurrentTaskSummary?.CurrencyCode) ? CurrentTaskSummary.CurrencyCode : "Not set";
+    public string TaskDetailsCompletion => TaskDetails?.CompletionPercentage is { } completion
+        ? $"{completion.ToString(System.Globalization.CultureInfo.InvariantCulture)}%"
+        : CurrentTaskSummary?.CompletionPercentage is { } cachedCompletion
+            ? $"{cachedCompletion.ToString(System.Globalization.CultureInfo.InvariantCulture)}%" : "Not set";
+    public string TaskDetailsCreatedBy => string.IsNullOrWhiteSpace(TaskDetails?.CreatedByEmployeeName) ? "Not set" : TaskDetails.CreatedByEmployeeName;
+    private TaskListItemResponse? CurrentTaskSummary => Tasks.FirstOrDefault(task => task.TaskId == TaskId);
     public Visibility BusyVisibility => IsBusy ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ProjectActionVisibility => ProjectId > 0 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ArchiveProjectVisibility => ProjectId > 0 && !ProjectIsArchived ? Visibility.Visible : Visibility.Collapsed;
@@ -114,6 +152,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         OnPropertyChanged(nameof(TaskPanelTitle));
         OnPropertyChanged(nameof(ArchiveTaskVisibility));
         OnPropertyChanged(nameof(RestoreTaskVisibility));
+        NotifyTaskDetailsChanged();
     }
     partial void OnTaskIsArchivedChanged(bool value)
     {
@@ -126,10 +165,29 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     partial void OnTaskCompletionChanged(decimal value) => OnPropertyChanged(nameof(TaskCompletionValue));
     partial void OnTaskBeginDateChanged(DateTimeOffset value) => OnPropertyChanged(nameof(TaskBeginDateDisplay));
     partial void OnTaskEndDateChanged(DateTimeOffset value) => OnPropertyChanged(nameof(TaskEndDateDisplay));
+    partial void OnTaskDetailsChanged(TaskResponse? value)
+    {
+        NotifyTaskDetailsChanged();
+    }
+    private void NotifyTaskDetailsChanged()
+    {
+        OnPropertyChanged(nameof(TaskDetailsBeginDate));
+        OnPropertyChanged(nameof(TaskDetailsEndDate));
+        OnPropertyChanged(nameof(TaskDetailsDescription));
+        OnPropertyChanged(nameof(TaskDetailsCostInDays));
+        OnPropertyChanged(nameof(TaskDetailsCost));
+        OnPropertyChanged(nameof(TaskDetailsCurrency));
+        OnPropertyChanged(nameof(TaskDetailsCompletion));
+        OnPropertyChanged(nameof(TaskDetailsCreatedBy));
+    }
+    partial void OnIncludeArchivedTasksChanged(bool value) => _ = RefreshTasksAsync();
     partial void OnSelectedProjectChanged(ProjectListItemResponse? value)
     {
-        if (value is not null)
-            _ = LoadProjectAsync(value.ProjectId);
+        if (value is not null && !_isReplacingProjectItems)
+        {
+            _pendingProjectSelectionId = value.ProjectId;
+            _ = DrainProjectSelectionLoadsAsync();
+        }
     }
     partial void OnSelectedTaskChanged(TaskListItemResponse? value)
     {
@@ -161,6 +219,34 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     private async Task SearchAsync() => await ExecuteAsync(LoadProjectsAsync);
 
     [RelayCommand]
+    public async Task RefreshTasksAsync() => await ExecuteAsync(LoadTasksAsync);
+
+    public Task RefreshAsync() => LoadAsync();
+
+    public void Receive(ManagementDataChangedMessage message)
+    {
+        if (ReferenceEquals(message.Source, this))
+            return;
+        if (IsBusy)
+        {
+            _pendingDataRefreshes.Add(message.Value);
+            return;
+        }
+        if (message.Value is "Employees" or "Configuration")
+            _ = RefreshChangedDataAsync([message.Value]);
+        else if (message.Value is "Projects" or "Tasks")
+            _ = RefreshChangedDataAsync([message.Value]);
+    }
+
+    private Task RefreshChangedDataAsync(IEnumerable<string> changes) => ExecuteAsync(async cancellationToken =>
+    {
+        var changed = changes.ToHashSet(StringComparer.Ordinal);
+        if (changed.Contains("Employees") || changed.Contains("Configuration"))
+            await LoadConfigurationAsync(cancellationToken);
+        await LoadProjectsAsync(cancellationToken);
+    });
+
+    [RelayCommand]
     private void NewProject()
     {
         SelectedProject = null;
@@ -169,10 +255,10 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         ProjectName = string.Empty;
         ProjectDescription = string.Empty;
         ProjectManagerEmployeeId = Employees.FirstOrDefault()?.EmployeeId;
-        CategoryId = Categories.FirstOrDefault()?.CategoryId;
-        CurrencyCode = Currencies.FirstOrDefault()?.CurrencyCode ?? string.Empty;
-        ProjectPriority = 2;
-        ProjectStatusId = Statuses.FirstOrDefault()?.StatusId;
+        CategoryId = Categories.FirstOrDefault(category => category.IsActive)?.CategoryId;
+        CurrencyCode = Currencies.FirstOrDefault(currency => currency.IsActive)?.CurrencyCode ?? string.Empty;
+        ProjectPriority = DefaultPriorityId;
+        ProjectStatusId = Statuses.FirstOrDefault(status => status.IsActive)?.StatusId;
         ProjectBeginDate = Today;
         ProjectEndDate = Today;
         ProjectBudget = string.Empty;
@@ -180,6 +266,10 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         ProjectLocation = string.Empty;
         ProjectCompletion = 0;
         ProjectIsArchived = false;
+        _loadedCategoryId = null;
+        _loadedCurrencyCode = null;
+        _loadedProjectPriority = null;
+        _loadedProjectStatus = null;
         Tasks.Clear();
         StatusMessage = "Creating a new Project.";
     }
@@ -206,6 +296,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         }
         await ApplyProjectAsync(response, cancellationToken);
         await LoadProjectsAsync(cancellationToken);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Projects"));
         StatusMessage = "Project saved to the server.";
     });
 
@@ -224,6 +315,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         await apiClient.DeleteProjectAsync(ProjectId, ProjectRecordVersion, cancellationToken);
         NewProject();
         await LoadProjectsAsync(cancellationToken);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Projects"));
         StatusMessage = "Project permanently deleted.";
     });
 
@@ -258,10 +350,12 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         TaskEndDate = ProjectEndDate;
         TaskCostInDays = string.Empty;
         TaskCost = string.Empty;
-        TaskPriority = 2;
-        TaskStatusId = Statuses.FirstOrDefault()?.StatusId;
+        TaskPriority = DefaultPriorityId;
+        TaskStatusId = Statuses.FirstOrDefault(status => status.IsActive)?.StatusId;
         TaskCompletion = 0;
         TaskIsArchived = false;
+        _loadedTaskPriority = null;
+        _loadedTaskStatus = null;
         TaskDetails = null;
         IsTaskEditorOpen = true;
     }
@@ -304,6 +398,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         }
         await LoadTasksAsync(cancellationToken);
         await LoadProjectsAsync(cancellationToken);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Tasks"));
         StatusMessage = "Task saved to the server.";
     });
 
@@ -323,6 +418,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         NewTask();
         await LoadTasksAsync(cancellationToken);
         await LoadProjectsAsync(cancellationToken);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Tasks"));
         StatusMessage = "Task permanently deleted.";
     });
 
@@ -338,6 +434,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         await ApplyProjectAsync(response, cancellationToken);
         await LoadProjectsAsync(cancellationToken);
         StatusMessage = archive ? "Project archived." : "Project restored.";
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Projects"));
     });
 
     private async Task SetTaskArchiveAsync(bool archive) => await ExecuteAsync(async cancellationToken =>
@@ -350,42 +447,50 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         await LoadTasksAsync(cancellationToken);
         await LoadProjectsAsync(cancellationToken);
         StatusMessage = archive ? "Task archived." : "Task restored.";
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Tasks"));
     });
 
     private async Task LoadConfigurationAsync(CancellationToken cancellationToken)
     {
         var employees = await apiClient.GetActiveEmployeesAsync(cancellationToken);
-        var categories = await apiClient.GetCategoriesAsync(cancellationToken);
-        var statuses = await apiClient.GetStatusesAsync(cancellationToken);
-        var currencies = await apiClient.GetCurrenciesAsync(cancellationToken);
-        var priorities = await apiClient.GetPrioritiesAsync(false, cancellationToken);
         Replace(Employees, employees);
-        Replace(Categories, categories);
-        Replace(Statuses, statuses);
-        Replace(Currencies, currencies);
-        Replace(Priorities, priorities.Select(priority => new PriorityOption(priority.PriorityId, priority.PriorityName)));
+        Replace(Categories, await apiClient.GetCategoriesAsync(includeInactive: true, cancellationToken));
+        Replace(Statuses, await apiClient.GetStatusesAsync(includeInactive: true, cancellationToken));
+        Replace(Currencies, await apiClient.GetCurrenciesAsync(includeInactive: true, cancellationToken));
+        var priorities = await apiClient.GetPrioritiesAsync(includeInactive: true, cancellationToken);
+        Replace(Priorities, priorities.Select(priority => new PriorityOption(priority.PriorityId, priority.PriorityName, priority.IsActive)));
         if (session.EmployeeId.HasValue)
-            await localStore.CacheStatusesAsync(session.EmployeeId.Value, statuses, cancellationToken);
+            await localStore.CacheStatusesAsync(session.EmployeeId.Value, await apiClient.GetStatusesAsync(cancellationToken), cancellationToken);
     }
 
     private async Task LoadProjectsAsync(CancellationToken cancellationToken)
     {
         var selectedProjectId = SelectedProject?.ProjectId ?? (ProjectId > 0 ? ProjectId : null);
         var page = await apiClient.GetProjectsAsync(SearchText, IncludeArchived, cancellationToken);
-        Replace(Projects, page.Items);
-        if (session.EmployeeId.HasValue)
-            await localStore.CacheProjectsAsync(session.EmployeeId.Value, page.Items, cancellationToken);
-        if (selectedProjectId.HasValue)
+        _isReplacingProjectItems = true;
+        try
         {
-            SelectedProject = Projects.FirstOrDefault(item => item.ProjectId == selectedProjectId.Value);
-            if (SelectedProject is null)
+            Replace(Projects, page.Items);
+            if (session.EmployeeId.HasValue)
+                await localStore.CacheProjectsAsync(session.EmployeeId.Value, page.Items, cancellationToken);
+            if (selectedProjectId.HasValue)
+            {
+                SelectedProject = Projects.FirstOrDefault(item => item.ProjectId == selectedProjectId.Value);
+                if (SelectedProject is null)
+                    NewProject();
+            }
+            else if (SelectedProject is not null)
+            {
+                SelectedProject = null;
                 NewProject();
+            }
         }
-        else if (SelectedProject is not null)
+        finally
         {
-            SelectedProject = null;
-            NewProject();
+            _isReplacingProjectItems = false;
         }
+        if (selectedProjectId is { } projectId && SelectedProject?.ProjectId == projectId && ProjectId == projectId)
+            await ApplyProjectAsync(await apiClient.GetProjectAsync(projectId, cancellationToken), cancellationToken);
     }
 
     private async Task LoadProjectAsync(int projectId)
@@ -415,13 +520,17 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         ProjectDescription = project.Description ?? string.Empty;
         ProjectManagerEmployeeId = project.ProjectManagerEmployeeId;
         CategoryId = project.CategoryId;
+        _loadedCategoryId = project.CategoryId;
         ProjectBeginDate = project.BeginDate is null ? Today : new DateTimeOffset(project.BeginDate.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         ProjectEndDate = project.EndDate is null ? Today : new DateTimeOffset(project.EndDate.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         ProjectBudget = project.Budget?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
         ProjectEffortBudget = project.BudgetInDays?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
         CurrencyCode = project.CurrencyCode ?? string.Empty;
+        _loadedCurrencyCode = project.CurrencyCode;
         ProjectPriority = project.Priority;
+        _loadedProjectPriority = project.Priority;
         ProjectStatusId = project.StatusId;
+        _loadedProjectStatus = project.StatusId;
         ProjectCompletion = project.PercentageOfCompletion;
         ProjectLocation = project.Location ?? string.Empty;
         ProjectIsArchived = project.IsArchived;
@@ -436,7 +545,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
             return;
         }
         var selectedTaskId = SelectedTask?.TaskId ?? (TaskId > 0 ? TaskId : null);
-        var tasks = await apiClient.GetProjectTasksAsync(ProjectId, IncludeArchived, cancellationToken);
+        var tasks = await apiClient.GetProjectTasksAsync(ProjectId, IncludeArchivedTasks, cancellationToken);
         Replace(Tasks, tasks);
         if (session.EmployeeId.HasValue)
             await localStore.CacheTasksAsync(session.EmployeeId.Value, ProjectId, tasks, cancellationToken);
@@ -486,7 +595,9 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         ProjectName = project.ProjectName;
         CurrencyCode = project.CurrencyCode ?? string.Empty;
         ProjectPriority = project.Priority;
+        _loadedProjectPriority = project.Priority;
         ProjectStatusId = project.StatusId;
+        _loadedProjectStatus = project.StatusId;
         ProjectCompletion = project.PercentageOfCompletion;
         ProjectIsArchived = project.IsArchived;
     }
@@ -509,9 +620,12 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         TaskCostInDays = task.CostInDays?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
         TaskCost = task.Cost?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
         TaskPriority = task.Priority;
+        _loadedTaskPriority = task.Priority;
         TaskStatusId = task.StatusId;
+        _loadedTaskStatus = task.StatusId;
         TaskCompletion = task.CompletionPercentage;
         TaskIsArchived = task.IsArchived;
+        NotifyTaskDetailsChanged();
         IsTaskEditorOpen = true;
     }
 
@@ -526,7 +640,7 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     {
         if (!session.EmployeeId.HasValue || ProjectId == 0)
             return;
-        Replace(Tasks, await localStore.GetCachedTasksAsync(session.EmployeeId.Value, ProjectId, IncludeArchived, cancellationToken));
+        Replace(Tasks, await localStore.GetCachedTasksAsync(session.EmployeeId.Value, ProjectId, IncludeArchivedTasks, cancellationToken));
     }
 
     private Task ApplyTaskAsync(TaskResponse task, CancellationToken cancellationToken)
@@ -548,9 +662,12 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         TaskCostInDays = task.CostInDays?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
         TaskCost = task.Cost?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
         TaskPriority = task.Priority;
+        _loadedTaskPriority = task.Priority;
         TaskStatusId = task.StatusId;
+        _loadedTaskStatus = task.StatusId;
         TaskCompletion = task.CompletionPercentage;
         TaskIsArchived = task.IsArchived;
+        NotifyTaskDetailsChanged();
         IsTaskEditorOpen = true;
         return Task.CompletedTask;
     }
@@ -597,13 +714,13 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     {
         if (ProjectManagerEmployeeId is null || !Employees.Any(employee => employee.EmployeeId == ProjectManagerEmployeeId && employee.IsEnabled))
             throw new ApiException(400, "Select an active Project Manager.");
-        if (CategoryId is null || !Categories.Any(category => category.CategoryId == CategoryId && category.IsActive))
+        if (CategoryId is null || !Categories.Any(category => category.CategoryId == CategoryId && (category.IsActive || (ProjectId > 0 && CategoryId == _loadedCategoryId))))
             throw new ApiException(400, "Select an active Project Category. This legacy Project has no saved Category assignment.");
-        if (!Currencies.Any(currency => string.Equals(currency.CurrencyCode, CurrencyCode, StringComparison.OrdinalIgnoreCase) && currency.IsActive))
+        if (!Currencies.Any(currency => string.Equals(currency.CurrencyCode, CurrencyCode, StringComparison.OrdinalIgnoreCase) && (currency.IsActive || (ProjectId > 0 && string.Equals(CurrencyCode, _loadedCurrencyCode, StringComparison.OrdinalIgnoreCase)))))
             throw new ApiException(400, "Select an active Project Currency. This legacy Project has no saved Currency assignment.");
-        if (ProjectPriority is null || !Priorities.Any(priority => priority.Value == ProjectPriority))
+        if (ProjectPriority is null || !Priorities.Any(priority => priority.Value == ProjectPriority && (priority.IsActive || (ProjectId > 0 && ProjectPriority == _loadedProjectPriority))))
             throw new ApiException(400, "Select an active Project Priority.");
-        if (ProjectStatusId is null || !Statuses.Any(status => status.StatusId == ProjectStatusId && status.IsActive))
+        if (ProjectStatusId is null || !Statuses.Any(status => status.StatusId == ProjectStatusId && (status.IsActive || (ProjectId > 0 && ProjectStatusId == _loadedProjectStatus))))
             throw new ApiException(400, "Select an active Project Status.");
     }
 
@@ -611,9 +728,9 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     {
         if (AssignedEmployeeId is null || !Employees.Any(employee => employee.EmployeeId == AssignedEmployeeId && employee.IsEnabled))
             throw new ApiException(400, "Select an active Assigned Employee.");
-        if (TaskPriority is null || !Priorities.Any(priority => priority.Value == TaskPriority))
+        if (TaskPriority is null || !Priorities.Any(priority => priority.Value == TaskPriority && (priority.IsActive || (TaskId > 0 && TaskPriority == _loadedTaskPriority))))
             throw new ApiException(400, "Select an active Task Priority.");
-        if (TaskStatusId is null || !Statuses.Any(status => status.StatusId == TaskStatusId && status.IsActive))
+        if (TaskStatusId is null || !Statuses.Any(status => status.StatusId == TaskStatusId && (status.IsActive || (TaskId > 0 && TaskStatusId == _loadedTaskStatus))))
             throw new ApiException(400, "Select an active Task Status.");
     }
 
@@ -639,6 +756,8 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
             throw new ApiException(403, "Administrator permission is required.");
     }
 
+    private int? DefaultPriorityId => Priorities.FirstOrDefault(priority => priority.IsActive)?.Value;
+
     private async Task ExecuteAsync(Func<CancellationToken, Task> action)
     {
         if (IsBusy)
@@ -653,11 +772,43 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
             Desktop.DesktopDiagnostics.Write(exception, "Project and Task workspace");
             StatusMessage = "The workspace operation failed. Check the local diagnostic log.";
         }
-        finally { IsBusy = false; }
+        finally
+        {
+            IsBusy = false;
+            if (_pendingProjectSelectionId.HasValue)
+                _ = DrainProjectSelectionLoadsAsync();
+            else if (_pendingDataRefreshes.Count > 0)
+            {
+                var pending = _pendingDataRefreshes.ToArray();
+                _pendingDataRefreshes.Clear();
+                _ = RefreshChangedDataAsync(pending);
+            }
+        }
+    }
+
+    private async Task DrainProjectSelectionLoadsAsync()
+    {
+        if (_projectSelectionLoadRunning || IsBusy)
+            return;
+        _projectSelectionLoadRunning = true;
+        try
+        {
+            while (_pendingProjectSelectionId is { } projectId && !IsBusy)
+            {
+                _pendingProjectSelectionId = null;
+                await LoadProjectAsync(projectId);
+            }
+        }
+        finally
+        {
+            _projectSelectionLoadRunning = false;
+            if (_pendingProjectSelectionId.HasValue && !IsBusy)
+                _ = DrainProjectSelectionLoadsAsync();
+        }
     }
 
     private static DateTimeOffset Today => new(DateTime.Today);
 }
 
 /// <summary>Accessible priority selector item.</summary>
-public sealed record PriorityOption(int Value, string Name);
+public sealed record PriorityOption(int Value, string Name, bool IsActive);

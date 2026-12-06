@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.UI.Xaml;
 using ProjectManagement.Contracts.Projects;
 using ProjectManagement.Infrastructure.Http;
@@ -51,6 +52,7 @@ public partial class ProjectCategoryManagementViewModel(ProjectManagementApiClie
             : await apiClient.UpdateCategoryAsync(SelectedCategory.CategoryId, request, cancellationToken);
         await LoadCategoriesAsync(cancellationToken);
         SelectedCategory = Categories.FirstOrDefault(x => x.CategoryId == saved.CategoryId);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Configuration"));
         StatusMessage = "Category saved to the central database.";
     });
 
@@ -65,6 +67,7 @@ public partial class ProjectCategoryManagementViewModel(ProjectManagementApiClie
         }, cancellationToken);
         await LoadCategoriesAsync(cancellationToken);
         SelectedCategory = Categories.FirstOrDefault(x => x.CategoryId == selected.CategoryId);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Configuration"));
         StatusMessage = "Category deactivated. Existing Projects retain their category history.";
     });
 
@@ -79,6 +82,7 @@ public partial class ProjectCategoryManagementViewModel(ProjectManagementApiClie
         }, cancellationToken);
         await LoadCategoriesAsync(cancellationToken);
         SelectedCategory = Categories.FirstOrDefault(x => x.CategoryId == selected.CategoryId);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Configuration"));
         StatusMessage = "Category reactivated.";
     });
 

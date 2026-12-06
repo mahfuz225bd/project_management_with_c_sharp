@@ -136,7 +136,7 @@ public sealed class MySqlProjectConfigurationRepository(MySqlConnectionFactory c
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         var rows = await connection.QueryAsync<ProjectPriority>(new CommandDefinition(
-            $"SELECT priority_id AS PriorityId, priority_name AS PriorityName, is_active AS IsActive FROM project_priorities {(includeInactive ? string.Empty : "WHERE is_active = TRUE")} ORDER BY priority_id;", cancellationToken: cancellationToken));
+            $"SELECT priority_id AS PriorityId, priority_name AS PriorityName, is_active AS IsActive FROM project_task_priorities {(includeInactive ? string.Empty : "WHERE is_active = TRUE")} ORDER BY priority_id;", cancellationToken: cancellationToken));
         return rows.ToArray();
     }
 
@@ -146,11 +146,11 @@ public sealed class MySqlProjectConfigurationRepository(MySqlConnectionFactory c
             return false;
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         var exists = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
-            "SELECT EXISTS(SELECT 1 FROM project_priorities WHERE priority_id = @priorityId);", new { priorityId }, cancellationToken: cancellationToken)) == 1;
+            "SELECT EXISTS(SELECT 1 FROM project_task_priorities WHERE priority_id = @priorityId);", new { priorityId }, cancellationToken: cancellationToken)) == 1;
         if (!exists)
             return false;
         await connection.ExecuteAsync(new CommandDefinition(
-            "UPDATE project_priorities SET priority_name = @priorityName, is_active = @isActive WHERE priority_id = @priorityId;", new { priorityId, priorityName, isActive }, cancellationToken: cancellationToken));
+            "UPDATE project_task_priorities SET priority_name = @priorityName, is_active = @isActive WHERE priority_id = @priorityId;", new { priorityId, priorityName, isActive }, cancellationToken: cancellationToken));
         return true;
     }
 }

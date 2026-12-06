@@ -45,11 +45,14 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <Grid>
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel Spacing="4">
                         <TextBlock Text="{x:Bind ViewModel.CurrentSection, Mode=OneWay}" Style="{StaticResource TitleTextBlockStyle}" />
                         <TextBlock Text="Manage projects, tasks and connection status." Opacity="0.72" />
                     </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.RefreshMessage, Mode=OneWay}" VerticalAlignment="Center" Opacity="0.75" />
+                    <Grid Grid.Column="2" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ProgressRing IsActive="{x:Bind ViewModel.IsRefreshBusy, Mode=OneWay}" Visibility="{x:Bind ViewModel.RefreshBusyVisibility, Mode=OneWay}" Width="20" Height="20" VerticalAlignment="Center"/><CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Refresh" Label="Refresh" Command="{x:Bind ViewModel.RefreshCurrentSectionCommand}" AutomationProperties.Name="Refresh current section" /></CommandBar></Grid>
                 </Grid>
 
                 <InfoBar Grid.Row="1" Margin="0,12,0,0" IsOpen="True" Severity="Warning" Title="Login and authorization are disabled" Message="All callers have Administrator access. Use only on an isolated trusted development machine; do not expose this API to a network." />
@@ -161,12 +164,12 @@
                                     </Grid>
                                 </Border>
                             </StackPanel>
-                            <views:SettingsManagementView Grid.Row="2" />
+                        <views:SettingsManagementView Grid.Row="2" x:Name="SettingsManagement" />
                         </Grid>
 
-                        <views:ProjectWorkspace Visibility="{x:Bind ViewModel.ProjectWorkspaceVisibility, Mode=OneWay}" />
-                        <views:EmployeeManagementView Visibility="{x:Bind ViewModel.EmployeeWorkspaceVisibility, Mode=OneWay}" />
-                        <views:SyncStatusView Visibility="{x:Bind ViewModel.SyncWorkspaceVisibility, Mode=OneWay}" />
+                        <views:ProjectWorkspace x:Name="ProjectWorkspaceControl" Visibility="{x:Bind ViewModel.ProjectWorkspaceVisibility, Mode=OneWay}" />
+                        <views:EmployeeManagementView x:Name="EmployeeManagementControl" Visibility="{x:Bind ViewModel.EmployeeWorkspaceVisibility, Mode=OneWay}" />
+                        <views:SyncStatusView x:Name="SyncStatusControl" Visibility="{x:Bind ViewModel.SyncWorkspaceVisibility, Mode=OneWay}" />
 
                     </Grid>
                 </ScrollViewer>

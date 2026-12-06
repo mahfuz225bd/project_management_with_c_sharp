@@ -24,6 +24,7 @@ public sealed class EmployeeManagementServiceTests
         Assert.StartsWith("!credentials-not-configured:", repository.Created!.PasswordHash, StringComparison.Ordinal);
         Assert.Equal(created, await service.GetAsync(created.EmployeeId, CancellationToken.None));
         Assert.Single(await service.GetAllAsync("new.employee", includeInactive: false, CancellationToken.None));
+        Assert.Single(await service.GetAllAsync("New Employee", includeInactive: false, CancellationToken.None));
         Assert.Empty(await service.GetAllAsync("not-found", includeInactive: true, CancellationToken.None));
     }
 
@@ -157,7 +158,7 @@ public sealed class EmployeeManagementServiceTests
         public Task<Employee?> GetByEmailAsync(string email, CancellationToken cancellationToken) => Task.FromResult(_employees.Values.SingleOrDefault(x => x.Profile.Email == email));
         public Task<IReadOnlyList<Employee>> GetPageAsync(string? search, bool includeInactive, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Employee>>(_employees.Values
             .Where(x => includeInactive || x.IsEnabled)
-            .Where(x => string.IsNullOrWhiteSpace(search) || x.Username.Contains(search, StringComparison.OrdinalIgnoreCase) || x.Profile.FirstName.Contains(search, StringComparison.OrdinalIgnoreCase) || x.Profile.Email.Contains(search, StringComparison.OrdinalIgnoreCase)).ToArray());
+            .Where(x => string.IsNullOrWhiteSpace(search) || x.Username.Contains(search, StringComparison.OrdinalIgnoreCase) || x.Profile.FirstName.Contains(search, StringComparison.OrdinalIgnoreCase) || x.Profile.LastName.Contains(search, StringComparison.OrdinalIgnoreCase) || $"{x.Profile.FirstName} {x.Profile.LastName}".Contains(search, StringComparison.OrdinalIgnoreCase) || x.Profile.Email.Contains(search, StringComparison.OrdinalIgnoreCase)).ToArray());
         public Task<IReadOnlyList<Employee>> GetActiveAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Employee>>(_employees.Values.Where(x => x.IsEnabled).ToArray());
         public Task<bool> ExistsAsync(int employeeId, CancellationToken cancellationToken) => Task.FromResult(_employees.ContainsKey(employeeId));
         public Task<bool> IsEnabledAsync(int employeeId, CancellationToken cancellationToken) => Task.FromResult(_employees.TryGetValue(employeeId, out var e) && e.IsEnabled);

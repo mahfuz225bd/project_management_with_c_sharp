@@ -229,6 +229,19 @@ INSERT INTO `project_task_statuses` (`status_id`, `status_name`, `completion_per
 (4, 'Deferred', 0.00, 1, '2026-11-22 23:20:19.355380', '2026-11-22 23:20:19.355380'),
 (5, 'Waiting on Someone Else', 0.00, 1, '2026-11-22 23:20:19.355380', '2026-11-22 23:20:19.355380');
 
+-- Database-managed shared priority labels (stable IDs 1=Low, 2=Medium, 3=High)
+CREATE TABLE `project_task_priorities` (
+  `priority_id` tinyint unsigned NOT NULL,
+  `priority_name` varchar(50) NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` datetime(6) NOT NULL DEFAULT current_timestamp(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6),
+  PRIMARY KEY (`priority_id`),
+  UNIQUE KEY `uq_project_task_priorities_name` (`priority_name`),
+  CONSTRAINT `chk_project_task_priorities_stable_ids` CHECK (`priority_id` in (1,2,3))
+);
+INSERT INTO `project_task_priorities` (`priority_id`, `priority_name`, `is_active`) VALUES (1,'Low',1),(2,'Medium',1),(3,'High',1);
+
 -- --------------------------------------------------------
 
 --

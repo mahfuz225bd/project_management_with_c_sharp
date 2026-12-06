@@ -9,5 +9,6 @@ public sealed partial class EmployeeManagementView : UserControl
 {
     public EmployeeManagementViewModel ViewModel { get; } = new(App.ApiClient);
     public EmployeeManagementView() { InitializeComponent(); Loaded += OnLoaded; }
+    public Task RefreshAsync() => ViewModel.LoadAsync();
     private async void OnLoaded(object sender, RoutedEventArgs args) { Loaded -= OnLoaded; await ViewModel.LoadAsync(); }
 }

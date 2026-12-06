@@ -20,7 +20,10 @@ public sealed record EmployeeResponse(
     string? Notes,
     string Username,
     RoleName Role,
-    bool IsEnabled);
+    bool IsEnabled)
+{
+    public string DisplayName => $"{FirstName} {LastName} ({Username})";
+}
 
 /// <summary>Values used to create an employee profile. Credentials are intentionally not managed by this contract.</summary>
 public sealed record CreateEmployeeRequest

@@ -46,7 +46,7 @@ public sealed class ProjectService(
     {
         EnsureAdministrator(actor);
         var before = await projects.GetByIdAsync(projectId, cancellationToken) ?? throw new KeyNotFoundException("Project was not found.");
-        var draft = await ValidateDraftAsync(ToCreateRequest(request), cancellationToken);
+        var draft = await ValidateDraftAsync(ToCreateRequest(request), cancellationToken, before);
         if (!await projects.UpdateAsync(projectId, draft, request.RecordVersion, cancellationToken))
             throw new InvalidOperationException("The Project was changed by another user. Refresh and try again.");
 
@@ -77,13 +77,13 @@ public sealed class ProjectService(
         await audit.WriteAsync(new AuditEvent(actor.EmployeeId, "ProjectPermanentlyDeleted", "Project", projectId, "Succeeded", projectId, null, null, null), cancellationToken);
     }
 
-    private async Task<ProjectDraft> ValidateDraftAsync(CreateProjectRequest request, CancellationToken cancellationToken)
+    private async Task<ProjectDraft> ValidateDraftAsync(CreateProjectRequest request, CancellationToken cancellationToken, Project? existing = null)
     {
         if (string.IsNullOrWhiteSpace(request.ProjectName))
             throw new DomainValidationException("Project name is required.");
         ProjectTaskRules.ValidatePriority(request.Priority);
-        var priority = (await configuration.GetPrioritiesAsync(includeInactive: false, cancellationToken)).FirstOrDefault(x => x.PriorityId == request.Priority);
-        if (priority is null)
+        var priority = (await configuration.GetPrioritiesAsync(includeInactive: existing is not null, cancellationToken)).FirstOrDefault(x => x.PriorityId == request.Priority);
+        if (priority is null || (!priority.IsActive && existing?.Priority != request.Priority))
             throw new DomainValidationException("Priority must be active.");
         ProjectTaskRules.ValidateDateRange(request.BeginDate, request.EndDate, "Project");
         ProjectTaskRules.ValidateNonNegative(request.Budget, "Project budget");
@@ -92,13 +92,13 @@ public sealed class ProjectService(
         if (!await employees.IsEnabledAsync(request.ProjectManagerEmployeeId, cancellationToken))
             throw new DomainValidationException("Project Manager must be an active employee.");
         var category = await configuration.GetCategoryAsync(request.CategoryId, cancellationToken);
-        if (category is not { IsActive: true })
+        if (category is null || (!category.IsActive && existing?.CategoryId != request.CategoryId))
             throw new DomainValidationException("Category must be active.");
         var status = await configuration.GetStatusAsync(request.StatusId, cancellationToken);
-        if (status is not { IsActive: true })
+        if (status is null || (!status.IsActive && existing?.Status != request.StatusId))
             throw new DomainValidationException("Status must be active.");
         var currency = await configuration.GetCurrencyAsync(request.CurrencyCode.ToUpperInvariant(), cancellationToken);
-        if (currency is not { IsActive: true })
+        if (currency is null || (!currency.IsActive && !string.Equals(existing?.CurrencyCode, request.CurrencyCode, StringComparison.OrdinalIgnoreCase)))
             throw new DomainValidationException("Currency must be a valid active ISO 4217 code.");
 
         return new ProjectDraft(request.ProjectName.Trim(), request.Description?.Trim(), request.ProjectManagerEmployeeId, request.CategoryId,
@@ -152,7 +152,7 @@ public sealed class ProjectService(
         if (priority is < 1 or > 3)
             return $"Unknown ({priority})";
         return (await configuration.GetPrioritiesAsync(includeInactive: true, cancellationToken)).FirstOrDefault(x => x.PriorityId == priority)?.PriorityName
-            ?? throw new InvalidOperationException("Priority configuration is missing. Review the manual script under docs/database-migrations/sql-history/create_project_priorities.manual.sql before applying it to a backed-up development database.");
+            ?? throw new InvalidOperationException("Priority configuration is missing. Review the manual script under docs/database-migrations/sql-history/create_project_task_priorities.manual.sql before applying it to a backed-up development database.");
     }
     private static string Summary(Project project) => $"{{\"name\":\"{project.ProjectName.Replace("\"", "\\\"")}\",\"statusId\":{project.Status},\"archived\":{project.IsArchived.ToString().ToLowerInvariant()}}}";
 

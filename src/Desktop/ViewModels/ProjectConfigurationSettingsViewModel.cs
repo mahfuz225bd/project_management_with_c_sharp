@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using ProjectManagement.Contracts.Projects;
 using ProjectManagement.Infrastructure.Http;
 
@@ -41,6 +42,7 @@ public partial class ProjectConfigurationSettingsViewModel(ProjectManagementApiC
             new UpdateProjectPriorityRequest { PriorityName = PriorityName.Trim(), IsActive = PriorityIsActive }, ct);
         await LoadConfigurationAsync(ct);
         SelectedPriority = Priorities.FirstOrDefault(priority => priority.PriorityId == response.PriorityId);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Configuration"));
         StatusMessage = "Priority configuration saved; the stable numeric value was preserved.";
     });
 
@@ -64,6 +66,7 @@ public partial class ProjectConfigurationSettingsViewModel(ProjectManagementApiC
             : await apiClient.UpdateStatusAsync(SelectedStatus.StatusId, request, ct);
         await LoadConfigurationAsync(ct);
         SelectedStatus = Statuses.FirstOrDefault(status => status.StatusId == response.StatusId);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Configuration"));
         StatusMessage = "Shared status saved. Existing Tasks and Projects were recalculated by the API if the completion mapping changed.";
     });
 
@@ -86,6 +89,7 @@ public partial class ProjectConfigurationSettingsViewModel(ProjectManagementApiC
         var response = await apiClient.UpsertCurrencyAsync(request, ct);
         await LoadConfigurationAsync(ct);
         SelectedCurrency = Currencies.FirstOrDefault(currency => currency.CurrencyCode == response.CurrencyCode);
+        WeakReferenceMessenger.Default.Send(new ManagementDataChangedMessage(this, "Configuration"));
         StatusMessage = "Currency saved. Existing Project currency values were not converted.";
     });
 
