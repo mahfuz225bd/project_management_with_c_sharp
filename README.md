@@ -19,19 +19,6 @@ Prerequisite: Windows 10/11, .NET SDK 10.0.403 or a compatible .NET 10 SDK, and 
 dotnet restore ProjectManagement.slnx
 dotnet build ProjectManagement.slnx
 dotnet test ProjectManagement.slnx
-dotnet run --project src/Server/Server.csproj
-```
-
-```powershell
-dotnet run --project src/Desktop/Desktop.csproj
-```
-
-Live Preview:
-
-```powershell
-dotnet restore ProjectManagement.slnx
-dotnet build ProjectManagement.slnx
-dotnet test ProjectManagement.slnx
 dotnet watch --project src/Server/Server.csproj
 ```
 
