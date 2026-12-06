@@ -15,6 +15,6 @@
 
 ## Script safety
 
-`../db/project_management.sql` is the maintained central clean-install/reference SQL (contains DDL and seed statements; it is not pure DML or an upgrade migration). `../db/insert_data.sql` is optional sample data. Do not run either against an existing DB without review and backup. Runtime SQLite schema is code-managed; no separate local SQL is required.
+`../db/project_management.sql` contains central clean-install/reference DDL only; it is not an upgrade migration. `../db/insert_data.sql` contains optional sample-data INSERT statements only. Do not run either against an existing DB without review and backup. Runtime SQLite schema is code-managed; no separate local SQL is required.
 
 Versioned migration history/proposals and manual additive scripts are under `database-migrations/`; none are automatically applied. Review backup, compatibility, and rollback before use. Never blindly repeat a migration or drop/reset the database.
