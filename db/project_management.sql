@@ -286,3 +286,39 @@ CREATE TABLE `schema_migrations` (
 
     PRIMARY KEY (`migration_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Common Tasks
+CREATE TABLE `common_tasks` (
+    `common_task_id` INT NOT NULL AUTO_INCREMENT,
+    `title` VARCHAR(255) NOT NULL,
+    `description` VARCHAR(500) DEFAULT NULL,
+    `priority` TINYINT UNSIGNED DEFAULT 2,
+    `status` INT DEFAULT NULL,
+    `estimated_cost` DECIMAL(15,2) DEFAULT NULL,
+    `estimated_days` DECIMAL(15,2) DEFAULT NULL,
+    `percentage_of_completion` DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_by_employee_id` INT DEFAULT NULL,
+    `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+        ON UPDATE CURRENT_TIMESTAMP(6),
+
+    PRIMARY KEY (`common_task_id`),
+    KEY `ix_common_tasks_priority` (`priority`),
+    KEY `ix_common_tasks_status` (`status`),
+    KEY `ix_common_tasks_created_by` (`created_by_employee_id`),
+
+    CONSTRAINT `fk_common_tasks_priority`
+        FOREIGN KEY (`priority`)
+        REFERENCES `project_task_priorities` (`priority_id`),
+
+    CONSTRAINT `fk_common_tasks_status`
+        FOREIGN KEY (`status`)
+        REFERENCES `project_task_statuses` (`status_id`),
+
+    CONSTRAINT `fk_common_tasks_created_by`
+        FOREIGN KEY (`created_by_employee_id`)
+        REFERENCES `employees` (`employee_id`)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
