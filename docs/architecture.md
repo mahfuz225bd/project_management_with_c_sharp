@@ -31,17 +31,17 @@ The desktop application never connects directly to central MySQL. The API derive
 | `src/Domain`                | Domain models and rules                     |
 | `src/Contracts`             | API request/response contracts              |
 | `src/Infrastructure`        | HTTP API client and local SQLite foundation |
-| `src/Server`                | ASP.NET Core API composition and endpoints  |
+| `src/Server`                 | ASP.NET Core API composition and endpoints   |
 | `src/Server.Infrastructure` | MySQL persistence                           |
 | `tests/*`                   | Unit and integration test projects          |
 
-Current MySQL persistence uses Dapper with MySqlConnector; the server does not use EF Core. The initial implementation pins these dependencies and keeps connection creation/repositories in `src/Server.Infrastructure`. No database migration runner is enabled. The desktop currently contains the WinUI shell and references local/HTTP infrastructure; it does not receive central connection settings.
+Current MySQL persistence uses Dapper with MySqlConnector; the server does not use EF Core. Connection creation/repositories reside in `src/Server.Infrastructure`. No database migration runner is enabled. The desktop uses local/HTTP infrastructure; it does not receive central connection settings.
 
 ## Current implementation versus target
 
-The current client has an accessible shell with dashboard, profile, project, task, sync and settings navigation states. The API exposes health, bootstrap, username/password sign-in, and revocable JWT sessions. The reserved employee ID 0 maps to Administrator unless an explicit role is available. The inspected XAMPP database has not applied the account-state/session migration required by the API. Local persistence includes a scoped cache and outbox; full offline support remains limited and gated.
+The current client has dashboard, employee, project, task, sync and settings surfaces. The API currently has authentication and endpoint authorization disabled by owner instruction, and must remain isolated/trusted. Local persistence includes scoped cache and outbox; full offline support remains limited and gated.
 
-Do not claim the target architecture is implemented until its security, accessibility, data-integrity and end-to-end acceptance tests pass. See [requirements.md](./requirements.md), [Database Schema.md](./Database%20Schema.md), and [synchronization.md](./synchronization.md).
+Do not claim the target architecture is implemented until security, accessibility, data-integrity and end-to-end acceptance tests pass. See [requirements.md](./requirements.md), [Database Schema.md](./Database%20Schema.md), and [synchronization.md](./synchronization.md).
 
 ## Constraints
 

@@ -1,16 +1,16 @@
 # Local SQLite Schema
 
-**SQL file:** [project_management_local_db.sql](../db/project_management_local_db.sql) — SQLite local-schema proposal.
+**Historical SQL proposal:** [legacy_sqlite_cache_proposal.sql](./database-migrations/sql-history/legacy_sqlite_cache_proposal.sql). Runtime SQLite schema is maintained in C#.
 
 ## Status and distinction
 
-This document describes only `db/project_management_local_db.sql`. That file is a **proposed local schema**, not a production-ready cache and not an implementation approval. It contains profile/project/task cache tables and a pending-profile-change queue. It is separate from the central MySQL schema described in [Database Schema.md](./Database%20Schema.md); neither file should be treated as the schema for the other database. The local data and offline-edit policies remain subject to owner approval in [synchronization.md](./synchronization.md).
+This document describes a historical local schema proposal. It is not the current runtime SQLite schema; see [DATABASE.md](./DATABASE.md). It is separate from the central MySQL schema described in [Database Schema.md](./Database%20Schema.md).
 
 The current C# `Infrastructure.SqliteLocalStore` creates a narrower, versioned local schema at runtime: `outbox`, `cache_metadata`, `project_cache`, `task_cache`, and `status_cache`. It intentionally does not use this proposal's `employees_cache` or `pending_profile_changes` tables. The implemented offline flow is limited to an authenticated Employee queuing a status update for their own assigned Task; Project/Task metadata and administrative configuration remain online-only.
 
 SQLite is device-local and never authoritative. The desktop client must never connect directly to central MySQL.
 
-## Tables proposed by `db/project_management_local_db.sql`
+## Tables proposed by the archived local schema SQL
 
 The cache tables mirror the central tables' common column names, order, required/nullable status, and employee username/email uniqueness where practical. The local schema uses SQLite-compatible type declarations that correspond to the MySQL types. SQLite does not enforce `VARCHAR` lengths, `DECIMAL` precision/scale, or `DATE` formats; the application must validate those values. Store dates in a consistent ISO 8601 form.
 

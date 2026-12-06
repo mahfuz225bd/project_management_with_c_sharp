@@ -227,7 +227,7 @@ Before calling synchronization complete, test:
 
 ## 13. Current implementation status
 
-The C# `Infrastructure.OfflineStore` currently creates a minimal SQLite `outbox` table with operation ID, operation type, payload, creation time, retry count and last error, plus `cache_metadata`. `db/project_management_local_db.sql` separately contains a proposed profile/project/task cache and pending-profile-changes schema; those extra tables are not created by the current C# code and do not approve offline data policy.
+The runtime SQLite store is `src/Infrastructure/Local/SqliteLocalStore.cs`, which owns cache, status-cache, and outbox schema. The older SQL proposal is preserved under `docs/database-migrations/sql-history/`; it is not applied by the application and does not define runtime behavior.
 
 The repository does **not** yet provide encrypted SQLite storage, a full authorized-record cache, offline sign-in, a synchronization coordinator, server idempotency storage, synchronization endpoints, approved concurrency/version support, conflict UI, or end-to-end synchronization tests.
 

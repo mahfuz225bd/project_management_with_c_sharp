@@ -25,7 +25,7 @@ Content-Type: application/json
 ### List shared statuses
 GET {{baseUrl}}/api/project-task-statuses
 
-### List active configured priorities (requires db/scripts/create_project_priorities.sql)
+### List active configured priorities (requires the reviewed manual setup script in docs/database-migrations/sql-history)
 GET {{baseUrl}}/api/project-priorities?includeInactive=false
 
 ### List all configured priorities, including inactive values

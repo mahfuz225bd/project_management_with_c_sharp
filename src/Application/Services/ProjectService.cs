@@ -152,7 +152,7 @@ public sealed class ProjectService(
         if (priority is < 1 or > 3)
             return $"Unknown ({priority})";
         return (await configuration.GetPrioritiesAsync(includeInactive: true, cancellationToken)).FirstOrDefault(x => x.PriorityId == priority)?.PriorityName
-            ?? throw new InvalidOperationException("Priority configuration is missing. Apply db/scripts/create_project_priorities.sql.");
+            ?? throw new InvalidOperationException("Priority configuration is missing. Review the manual script under docs/database-migrations/sql-history/create_project_priorities.manual.sql before applying it to a backed-up development database.");
     }
     private static string Summary(Project project) => $"{{\"name\":\"{project.ProjectName.Replace("\"", "\\\"")}\",\"statusId\":{project.Status},\"archived\":{project.IsArchived.ToString().ToLowerInvariant()}}}";
 

@@ -28,6 +28,37 @@ public sealed class EmployeeManagementServiceTests
     }
 
     [Fact]
+    public async Task CreateAndUpdatePersistBothFalseAndTrueActivityStates()
+    {
+        var repository = new FakeEmployeeRepository();
+        var service = new EmployeeManagementService(repository);
+        var created = await service.CreateAsync(new CreateEmployeeRequest
+        {
+            FirstName = "Inactive", LastName = "New", Email = "inactive@example.test", JobTitle = "Analyst", Username = "inactive", IsEnabled = false
+        }, CancellationToken.None);
+
+        Assert.False(created.IsEnabled);
+        Assert.Empty(await service.GetAllAsync(null, includeInactive: false, CancellationToken.None));
+        Assert.False((await service.GetAllAsync(null, includeInactive: true, CancellationToken.None)).Single().IsEnabled);
+
+        var reactivated = await service.UpdateAsync(created.EmployeeId, new UpdateEmployeeRequest
+        {
+            FirstName = created.FirstName, LastName = created.LastName, Email = created.Email, JobTitle = created.JobTitle,
+            Username = created.Username, IsEnabled = true
+        }, CancellationToken.None);
+        Assert.True(reactivated.IsEnabled);
+        Assert.Single(await service.GetAllAsync(null, includeInactive: false, CancellationToken.None));
+
+        var deactivated = await service.UpdateAsync(created.EmployeeId, new UpdateEmployeeRequest
+        {
+            FirstName = reactivated.FirstName, LastName = reactivated.LastName, Email = reactivated.Email, JobTitle = reactivated.JobTitle,
+            Username = reactivated.Username, IsEnabled = false
+        }, CancellationToken.None);
+        Assert.False(deactivated.IsEnabled);
+        Assert.Empty(await service.GetAllAsync(null, includeInactive: false, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task DuplicateEmailIsRejectedBeforeCreate()
     {
         var repository = new FakeEmployeeRepository();

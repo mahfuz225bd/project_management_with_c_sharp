@@ -81,6 +81,10 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
     public string TaskEndDateDisplay => TaskEndDate.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
     public Visibility BusyVisibility => IsBusy ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ProjectActionVisibility => ProjectId > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ArchiveProjectVisibility => ProjectId > 0 && !ProjectIsArchived ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility RestoreProjectVisibility => ProjectId > 0 && ProjectIsArchived ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ArchiveTaskVisibility => TaskId > 0 && !TaskIsArchived ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility RestoreTaskVisibility => TaskId > 0 && TaskIsArchived ? Visibility.Visible : Visibility.Collapsed;
     public Visibility MissingProjectConfigurationVisibility => ProjectId > 0 && (CategoryId is null or <= 0 || string.IsNullOrWhiteSpace(CurrencyCode)) ? Visibility.Visible : Visibility.Collapsed;
     public double ProjectCompletionValue => (double)ProjectCompletion;
     public double TaskCompletionValue => (double)TaskCompletion;
@@ -92,12 +96,29 @@ public partial class ProjectWorkspaceViewModel(ProjectManagementApiClient apiCli
         OnPropertyChanged(nameof(TaskEditFormVisibility));
         OnPropertyChanged(nameof(TaskPanelTitle));
     }
-    partial void OnTaskIdChanged(int value) => OnPropertyChanged(nameof(TaskPanelTitle));
     partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(BusyVisibility));
     partial void OnProjectIdChanged(int value)
     {
         OnPropertyChanged(nameof(ProjectActionVisibility));
+        OnPropertyChanged(nameof(ArchiveProjectVisibility));
+        OnPropertyChanged(nameof(RestoreProjectVisibility));
         OnPropertyChanged(nameof(MissingProjectConfigurationVisibility));
+    }
+    partial void OnProjectIsArchivedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ArchiveProjectVisibility));
+        OnPropertyChanged(nameof(RestoreProjectVisibility));
+    }
+    partial void OnTaskIdChanged(int value)
+    {
+        OnPropertyChanged(nameof(TaskPanelTitle));
+        OnPropertyChanged(nameof(ArchiveTaskVisibility));
+        OnPropertyChanged(nameof(RestoreTaskVisibility));
+    }
+    partial void OnTaskIsArchivedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ArchiveTaskVisibility));
+        OnPropertyChanged(nameof(RestoreTaskVisibility));
     }
     partial void OnCategoryIdChanged(int? value) => OnPropertyChanged(nameof(MissingProjectConfigurationVisibility));
     partial void OnCurrencyCodeChanged(string value) => OnPropertyChanged(nameof(MissingProjectConfigurationVisibility));

@@ -2,11 +2,11 @@
 
 ## Status
 
-No reviewed or owner-approved production migration is recorded here. The SQL files under `db/` are clean-install scripts, not migrations. In particular, `db/project_management_db.sql` describes only the documented three-table MySQL baseline.
+No reviewed or owner-approved production migration is recorded here. `db/project_management.sql` is a clean-install/reference script, not an upgrade migration. The superseded three-table baseline and runtime-unrelated SQLite proposal are retained under `sql-history/`. Numbered migration files are retained in that history folder so archival migration material does not mingle with the root `db/` install/seed files.
 
 Do not assume security or synchronization fields/tables have been added to an existing database. Do not apply migrations until the owner approves the proposal and backup/rollback plan.
 
-The [authentication and account-state migration proposal](./authentication-migration-proposal.md) and its [proposed DDL](./001_authentication_state.proposed.sql) are not approved or applied.
+The [authentication and account-state migration proposal](./authentication-migration-proposal.md) and its [proposed DDL](./001_authentication_state.proposed.sql) are not approved or applied. The historical SQL draft at `sql-history/001_authentication_state.sql` is also not applied.
 
 ## Schema gaps requiring proposals
 

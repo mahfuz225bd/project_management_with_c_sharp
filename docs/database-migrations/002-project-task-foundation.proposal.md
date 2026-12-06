@@ -1,7 +1,7 @@
 # Migration 002 — Project and Task Foundation
 
 **Status:** Proposal only — not approved, not executable, and not applied.  
-**Purpose:** introduce the approved Project/Task configuration, relationship, and archive foundations while preserving existing records. It is an upgrade plan for an existing MySQL database, not a replacement for `db/project_management_db.sql`.
+**Purpose:** introduce the approved Project/Task configuration, relationship, and archive foundations while preserving existing records. It is an upgrade plan for an existing MySQL database, not a replacement for `db/project_management.sql`. Its historical SQL draft is retained at `sql-history/002_project_task_foundation.sql` and is not applied automatically.
 
 ## Scope and boundaries
 

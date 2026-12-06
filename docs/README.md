@@ -1,13 +1,16 @@
 # Documentation index
 
-Start with [Master Prompt.md](./Master%20Prompt.md) for product constraints and approval gates.
+Start with [AI_CONTEXT.md](./AI_CONTEXT.md), then use [PROJECT_REQUIREMENTS.md](./PROJECT_REQUIREMENTS.md), [architecture-overview.md](./architecture-overview.md), [DATABASE.md](./DATABASE.md), [DEVELOPMENT.md](./DEVELOPMENT.md), and [TESTING.md](./TESTING.md) as the canonical concise project guide. The legacy detailed requirements and decision records below remain historical supporting material where they do not conflict with the current implementation status.
+
+The initial product/approval-gate prompt is retained at [Master Prompt.md](./Master%20Prompt.md); it is not an assertion that every proposed feature is implemented.
 
 ## Product and architecture
 
 - [requirements.md](./requirements.md) — confirmed requirements, approved decisions, open items and implementation status.
-- [architecture.md](./architecture.md) — target boundaries and current scaffold status.
-- [Database Schema.md](./Database%20Schema.md) — central MySQL baseline.
-- [Database Schema - Local Database.md](./Database%20Schema%20-%20Local%20Database.md) — proposed/local SQLite structure and implementation gaps.
+- [architecture-overview.md](./architecture-overview.md) — current boundaries and implementation status.
+- [architecture.md](./architecture.md) — historical target architecture and original scaffold assumptions.
+- [DATABASE.md](./DATABASE.md) — current MySQL schema, SQLite runtime schema, and SQL script guidance.
+- [Database Schema.md](./Database%20Schema.md) and [Database Schema - Local Database.md](./Database%20Schema%20-%20Local%20Database.md) — legacy schema notes, retained for historical details.
 - [synchronization.md](./synchronization.md) — offline policy proposal, sync design and approvals required.
 
 ## Quality and operations

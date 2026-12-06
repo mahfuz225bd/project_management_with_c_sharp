@@ -1,10 +1,10 @@
 # Central MySQL Schema
 
-**SQL file:** [project_management_db.sql](../db/project_management_db.sql) — MySQL clean-install schema.
+**SQL file:** [project_management.sql](../db/project_management.sql) — current central database reference.
 
 ## Status and scope
 
-This document describes the central schema implemented by `db/project_management_db.sql`. It contains only the three business tables: `employees`, `projects`, and `tasks`. It does not describe the separate local SQLite proposal; see [Database Schema - Local Database.md](./Database%20Schema%20-%20Local%20Database.md) for that schema.
+This legacy schema note describes the original three-table baseline. The current clean-install/reference script is `db/project_management.sql`; this script is not an upgrade migration. A copy of the original baseline is preserved at `database-migrations/sql-history/legacy_three_table_clean_install.sql`.
 
 The SQL file is a clean-install script. It does not update, migrate, or remove objects in an existing database. Review and approve a separate migration plan before changing an existing database.
 
@@ -92,7 +92,7 @@ The `tasks.assigned_to` column is an integer only. Do not treat it as an employe
 
 ## 3. MySQL clean-install SQL
 
-`db/project_management_db.sql` creates the database and these tables. It uses `AUTO_INCREMENT` for integer primary keys so inserts can obtain generated IDs. The script does not add roles, authentication metadata, security tables, audit tables, sync/version columns, triggers, or an `assigned_to` foreign key.
+The current central SQL reference is `db/project_management.sql`. Do not run it against an existing database as an upgrade. Seed inserts are maintained separately in `db/insert_data.sql`.
 
 It is safe to use as an initial schema on a new database. `CREATE TABLE IF NOT EXISTS` does not reconcile an existing table with this definition. Do not interpret rerunning it as a migration.
 

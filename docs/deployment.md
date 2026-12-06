@@ -16,7 +16,7 @@ The WinUI project currently targets `net10.0-windows10.0.26100.0`; its project f
 
 ## Local development
 
-1. Review [Database Schema.md](./Database%20Schema.md) and [db/project_management_db.sql](../db/project_management_db.sql). The SQL is for a clean install only.
+1. Review [DATABASE.md](./DATABASE.md) and [db/project_management.sql](../db/project_management.sql). The SQL is for clean-install/reference use only, not an upgrade.
 2. Configure the API's MySQL connection string using an ignored local `.env` for development or a secure configuration provider. Do not put administrator credentials or profile data in `.env`.
 3. Start the API using the configured development launch profile. It currently listens on `https://localhost:7051` and `http://localhost:5206`.
 4. Run `dotnet restore ProjectManagement.slnx`, `dotnet build ProjectManagement.slnx`, and `dotnet test ProjectManagement.slnx`.
