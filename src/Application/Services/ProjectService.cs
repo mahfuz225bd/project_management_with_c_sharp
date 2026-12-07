@@ -13,11 +13,12 @@ public sealed class ProjectService(
     IProjectConfigurationRepository configuration,
     IAuditRepository audit)
 {
-    public async Task<PagedResponse<ProjectListItemResponse>> GetPageAsync(RequestActor actor, int page, int pageSize, string? search, bool includeArchived, CancellationToken cancellationToken)
+    public async Task<PagedResponse<ProjectListItemResponse>> GetPageAsync(RequestActor actor, int page, int pageSize, string? search, bool includeArchived, CancellationToken cancellationToken, IReadOnlyList<ListFilterCondition>? filters = null, string filterLogic = "AND")
     {
         ValidatePage(page, pageSize);
         int? visibleTo = actor.Role == UserRole.Employee ? actor.EmployeeId : null;
-        var result = await projects.GetPageAsync(new ProjectQuery(page, pageSize, search, includeArchived, visibleTo), cancellationToken);
+        ListFilterValidator.Validate(filters, filterLogic, ListFilterEntity.Project);
+        var result = await projects.GetPageAsync(new ProjectQuery(page, pageSize, search, includeArchived, visibleTo, filters, filterLogic), cancellationToken);
         var items = new List<ProjectListItemResponse>(result.Items.Count);
         foreach (var project in result.Items)
             items.Add(await ToListResponseAsync(project, cancellationToken));
@@ -152,7 +153,7 @@ public sealed class ProjectService(
         if (priority is < 1 or > 3)
             return $"Unknown ({priority})";
         return (await configuration.GetPrioritiesAsync(includeInactive: true, cancellationToken)).FirstOrDefault(x => x.PriorityId == priority)?.PriorityName
-            ?? throw new InvalidOperationException("Priority configuration is missing. Review the manual script under docs/database-migrations/sql-history/create_project_task_priorities.manual.sql before applying it to a backed-up development database.");
+            ?? $"Unknown ({priority})";
     }
     private static string Summary(Project project) => $"{{\"name\":\"{project.ProjectName.Replace("\"", "\\\"")}\",\"statusId\":{project.Status},\"archived\":{project.IsArchived.ToString().ToLowerInvariant()}}}";
 

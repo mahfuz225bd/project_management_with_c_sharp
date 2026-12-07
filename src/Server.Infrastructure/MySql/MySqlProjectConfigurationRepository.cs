@@ -135,9 +135,11 @@ public sealed class MySqlProjectConfigurationRepository(MySqlConnectionFactory c
     public async Task<IReadOnlyList<ProjectPriority>> GetPrioritiesAsync(bool includeInactive, CancellationToken cancellationToken)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
-        var rows = await connection.QueryAsync<ProjectPriority>(new CommandDefinition(
+        // MariaDB TINYINT UNSIGNED is exposed by MySqlConnector as Byte. Dapper cannot
+        // bind that directly to the immutable domain record's Int32 constructor.
+        var rows = await connection.QueryAsync<PriorityRow>(new CommandDefinition(
             $"SELECT priority_id AS PriorityId, priority_name AS PriorityName, is_active AS IsActive FROM project_task_priorities {(includeInactive ? string.Empty : "WHERE is_active = TRUE")} ORDER BY priority_id;", cancellationToken: cancellationToken));
-        return rows.ToArray();
+        return rows.Select(row => new ProjectPriority(row.PriorityId, row.PriorityName, row.IsActive)).ToArray();
     }
 
     public async Task<bool> UpdatePriorityAsync(int priorityId, string priorityName, bool isActive, CancellationToken cancellationToken)
@@ -152,5 +154,12 @@ public sealed class MySqlProjectConfigurationRepository(MySqlConnectionFactory c
         await connection.ExecuteAsync(new CommandDefinition(
             "UPDATE project_task_priorities SET priority_name = @priorityName, is_active = @isActive WHERE priority_id = @priorityId;", new { priorityId, priorityName, isActive }, cancellationToken: cancellationToken));
         return true;
+    }
+
+    private sealed class PriorityRow
+    {
+        public int PriorityId { get; init; }
+        public required string PriorityName { get; init; }
+        public bool IsActive { get; init; }
     }
 }

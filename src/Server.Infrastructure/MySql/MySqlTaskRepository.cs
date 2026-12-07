@@ -19,8 +19,8 @@ public sealed class MySqlTaskRepository(MySqlConnectionFactory connectionFactory
     public async Task<(IReadOnlyList<TaskItem> Items, int TotalCount)> GetPageAsync(TaskQuery query, CancellationToken cancellationToken)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
-        var where = BuildWhere(query);
-        var parameters = new { search = string.IsNullOrWhiteSpace(query.Search) ? null : $"%{query.Search.Trim()}%", query.ProjectId, query.IncludeArchived, query.AssignedEmployeeId, take = query.PageSize, skip = (query.Page - 1) * query.PageSize };
+        var parameters = new DynamicParameters(new { search = string.IsNullOrWhiteSpace(query.Search) ? null : $"%{query.Search.Trim()}%", query.ProjectId, query.IncludeArchived, query.AssignedEmployeeId, take = query.PageSize, skip = (query.Page - 1) * query.PageSize });
+        var where = BuildWhere(query, parameters);
         var command = $"{Sql} {where} ORDER BY t.is_archived, t.due_date, t.task_id LIMIT @take OFFSET @skip; SELECT COUNT(*) FROM tasks t {where};";
         using var results = await connection.QueryMultipleAsync(new CommandDefinition(command, parameters, cancellationToken: cancellationToken));
         var items = (await results.ReadAsync<TaskRow>()).Select(Map).ToArray();
@@ -32,8 +32,9 @@ public sealed class MySqlTaskRepository(MySqlConnectionFactory connectionFactory
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
         var query = new TaskQuery(1, 100, null, projectId, includeArchived, assignedEmployeeId);
-        var where = BuildWhere(query);
-        var rows = await connection.QueryAsync<TaskRow>(new CommandDefinition($"{Sql} {where} ORDER BY t.due_date, t.task_id;", new { ProjectId = projectId, AssignedEmployeeId = assignedEmployeeId, IncludeArchived = includeArchived }, cancellationToken: cancellationToken));
+        var parameters = new DynamicParameters(new { ProjectId = projectId, AssignedEmployeeId = assignedEmployeeId, IncludeArchived = includeArchived });
+        var where = BuildWhere(query, parameters);
+        var rows = await connection.QueryAsync<TaskRow>(new CommandDefinition($"{Sql} {where} ORDER BY t.due_date, t.task_id;", parameters, cancellationToken: cancellationToken));
         return rows.Select(Map).ToArray();
     }
 
@@ -147,17 +148,35 @@ public sealed class MySqlTaskRepository(MySqlConnectionFactory connectionFactory
         return await connection.ExecuteAsync(new CommandDefinition("DELETE FROM tasks WHERE task_id = @taskId AND record_version = @expectedVersion;", new { taskId, expectedVersion }, cancellationToken: cancellationToken)) == 1;
     }
 
-    private static string BuildWhere(TaskQuery query)
+    private static string BuildWhere(TaskQuery query, DynamicParameters parameters)
     {
         var conditions = new List<string> { "1 = 1" };
         if (!query.IncludeArchived)
             conditions.Add("t.is_archived = FALSE");
         if (!string.IsNullOrWhiteSpace(query.Search))
-            conditions.Add("t.title LIKE @search");
+            conditions.Add("""
+                (t.title LIKE @search OR CAST(t.task_id AS CHAR) LIKE @search
+                OR CAST(t.project_id AS CHAR) LIKE @search OR COALESCE(t.description, '') LIKE @search
+                OR CAST(t.priority AS CHAR) LIKE @search OR CAST(t.status AS CHAR) LIKE @search
+                OR CAST(COALESCE(t.cost, 0) AS CHAR) LIKE @search
+                OR CAST(COALESCE(t.cost_in_days, 0) AS CHAR) LIKE @search
+                OR CAST(t.percentage_of_completion AS CHAR) LIKE @search
+                OR DATE_FORMAT(t.start_date, '%Y-%m-%d') LIKE @search
+                OR DATE_FORMAT(t.due_date, '%Y-%m-%d') LIKE @search
+                OR EXISTS (SELECT 1 FROM employees ae WHERE ae.employee_id = t.assigned_to
+                    AND CONCAT_WS(' ', ae.first_name, ae.last_name) LIKE @search)
+                OR EXISTS (SELECT 1 FROM employees ce WHERE ce.employee_id = t.employee_id
+                    AND CONCAT_WS(' ', ce.first_name, ce.last_name) LIKE @search)
+                OR EXISTS (SELECT 1 FROM projects p WHERE p.project_id = t.project_id
+                    AND (p.project_name LIKE @search OR COALESCE(p.currency_code, '') LIKE @search))
+                OR EXISTS (SELECT 1 FROM project_task_statuses s WHERE s.status_id = t.status AND s.status_name LIKE @search)
+                OR EXISTS (SELECT 1 FROM project_task_priorities pr WHERE pr.priority_id = t.priority AND pr.priority_name LIKE @search))
+                """);
         if (query.ProjectId.HasValue)
             conditions.Add("t.project_id = @ProjectId");
         if (query.AssignedEmployeeId.HasValue)
             conditions.Add("t.assigned_to = @AssignedEmployeeId");
+        ListFilterSql.Append(conditions, parameters, query.Filters, query.FilterLogic, ProjectManagement.Application.Services.ListFilterEntity.Task);
         return $"WHERE {string.Join(" AND ", conditions)}";
     }
 

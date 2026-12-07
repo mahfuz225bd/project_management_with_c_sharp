@@ -14,19 +14,38 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="280" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Border x:Name="ProjectListCard" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" CornerRadius="8">
-                    <StackPanel Spacing="8">
+                    <Grid RowSpacing="8">
+                      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                      <StackPanel Grid.Row="0" Spacing="8">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Text="Projects" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Add" Label="New Project" Command="{x:Bind ViewModel.NewProjectCommand}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}" AutomationProperties.Name="Add project" /></CommandBar>
                         </Grid>
-                        <Grid ColumnSpacing="6">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <TextBox PlaceholderText="Search projects" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search projects" />
-                            <CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Find" Label="Search" Command="{x:Bind ViewModel.SearchCommand}" AutomationProperties.Name="Search projects" /></CommandBar>
+                      </StackPanel>
+                        <Grid Grid.Row="1" ColumnSpacing="6">
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                          <TextBox PlaceholderText="Search projects" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search projects" />
+                          <CommandBar Grid.Column="1" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Find" Label="" ToolTipService.ToolTip="Search projects" Command="{x:Bind ViewModel.SearchCommand}" AutomationProperties.Name="Search projects" /></CommandBar>
                         </Grid>
-                        <CheckBox Content="Show archived Projects" IsChecked="{x:Bind ViewModel.IncludeArchived, Mode=TwoWay}" Command="{x:Bind ViewModel.SearchCommand}" />
-                        <ListView ItemsSource="{x:Bind ViewModel.Projects}" SelectedItem="{x:Bind ViewModel.SelectedProject, Mode=TwoWay}" SelectionMode="Single" AutomationProperties.Name="Project list" MinHeight="360">
+                        <StackPanel Grid.Row="2" Spacing="6">
+                            <CheckBox Content="Show archived Projects" IsChecked="{x:Bind ViewModel.IncludeArchived, Mode=TwoWay}" Command="{x:Bind ViewModel.SearchCommand}" />
+                            <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Advanced filters" VerticalAlignment="Center" FontWeight="SemiBold"/><ComboBox Grid.Column="1" Width="80" ItemsSource="{x:Bind ViewModel.FilterLogicOptions}" SelectedItem="{x:Bind ViewModel.ProjectFilterLogic, Mode=TwoWay}" AutomationProperties.Name="Combine project filters"/><Button Grid.Column="2" Content="Add condition" Command="{x:Bind ViewModel.AddProjectFilterCommand}"/><Button Grid.Column="3" Content="Clear" Command="{x:Bind ViewModel.ClearProjectFiltersCommand}"/>
+                            </Grid>
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.ProjectFilters}"><ItemsControl.ItemTemplate><DataTemplate>
+                                <Grid ColumnSpacing="4" Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <ComboBox ItemsSource="{Binding Fields}" SelectedItem="{Binding Field, Mode=TwoWay}" AutomationProperties.Name="Project filter field"/>
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding Operators}" SelectedItem="{Binding Operation, Mode=TwoWay}" AutomationProperties.Name="Project filter operator"/>
+                                    <TextBox Grid.Column="2" Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Value / yyyy-MM-dd" Visibility="{Binding TextValueVisibility}" AutomationProperties.Name="Project filter value"/>
+                                    <ComboBox Grid.Column="2" ItemsSource="{Binding LookupOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Value, Mode=TwoWay}" Visibility="{Binding LookupVisibility}" AutomationProperties.Name="Project lookup filter value"/>
+                                    <TextBox Grid.Column="3" Text="{Binding SecondValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Second value" Visibility="{Binding SecondValueVisibility}" AutomationProperties.Name="Project filter second value"/>
+                                    <Button Grid.Column="4" Content="Remove" Click="OnRemoveProjectFilterClick" AutomationProperties.Name="Remove project filter"/>
+                                </Grid>
+                            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                            <Button Content="Apply filters" Command="{x:Bind ViewModel.ApplyProjectFiltersCommand}"/>
+                        </StackPanel>
+                        <ListView Grid.Row="3" x:Name="ProjectsListView" ItemsSource="{x:Bind ViewModel.Projects}" SelectedItem="{x:Bind ViewModel.SelectedProject, Mode=TwoWay}" SelectionMode="Single" AutomationProperties.Name="Project list" VerticalAlignment="Stretch">
                             <ListView.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Padding="4" Spacing="2">
@@ -37,42 +56,37 @@
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
-                    </StackPanel>
+                        <Grid Grid.Row="4" ColumnSpacing="4" HorizontalAlignment="Stretch">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Button Content="|&lt;" Width="34" ToolTipService.ToolTip="First page" IsEnabled="{x:Bind ViewModel.CanGoToFirstProjectPage, Mode=OneWay}" Command="{x:Bind ViewModel.FirstProjectPageCommand}" />
+                            <Button Grid.Column="1" Content="&lt;" Width="34" ToolTipService.ToolTip="Previous page" IsEnabled="{x:Bind ViewModel.CanGoToPreviousProjectPage, Mode=OneWay}" Command="{x:Bind ViewModel.PreviousProjectPageCommand}" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind ViewModel.ProjectPageSummary, Mode=OneWay}" VerticalAlignment="Center" TextAlignment="Center" />
+                            <Button Grid.Column="3" Content="&gt;" Width="34" ToolTipService.ToolTip="Next page" IsEnabled="{x:Bind ViewModel.CanGoToNextProjectPage, Mode=OneWay}" Command="{x:Bind ViewModel.NextProjectPageCommand}" />
+                            <Button Grid.Column="4" Content="&gt;|" Width="34" ToolTipService.ToolTip="Last page" IsEnabled="{x:Bind ViewModel.CanGoToLastProjectPage, Mode=OneWay}" Command="{x:Bind ViewModel.LastProjectPageCommand}" />
+                            <ComboBox Grid.Column="5" Width="68" ItemsSource="{x:Bind ViewModel.PageSizes}" SelectedItem="{x:Bind ViewModel.ProjectPageSize, Mode=TwoWay}" SelectionChanged="OnProjectPageSizeChanged" AutomationProperties.Name="Projects per page" />
+                        </Grid>
+                    </Grid>
                 </Border>
 
-                <StackPanel x:Name="ProjectForm" Grid.Column="1" Spacing="18" Padding="0,0,16,16">
+                <StackPanel x:Name="ProjectForm" Grid.Column="1" Spacing="18" Padding="0,0,16,16" SizeChanged="OnProjectFormSizeChanged">
                     <TextBlock Text="Project information" FontSize="20" FontWeight="SemiBold" />
-                    <TextBox Header="Project Name" Text="{x:Bind ViewModel.ProjectName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Project Name" />
-                    <TextBox Header="Description" Text="{x:Bind ViewModel.ProjectDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="84" AutomationProperties.Name="Project Description" />
-                    <ComboBox Header="Project Manager" ItemsSource="{x:Bind ViewModel.Employees}" DisplayMemberPath="DisplayName" SelectedValuePath="EmployeeId" SelectedValue="{x:Bind ViewModel.ProjectManagerEmployeeId, Mode=TwoWay}" AutomationProperties.Name="Project Manager" />
-                    <ComboBox Header="Category" ItemsSource="{x:Bind ViewModel.Categories}" DisplayMemberPath="CategoryName" SelectedValuePath="CategoryId" SelectedValue="{x:Bind ViewModel.CategoryId, Mode=TwoWay}" AutomationProperties.Name="Project Category" />
-                    <TextBlock Text="This legacy Project has no saved Category and/or Currency assignment. Choose active values before saving." Visibility="{x:Bind ViewModel.MissingProjectConfigurationVisibility, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                    <Grid x:Name="ProjectDateFields" ColumnSpacing="16">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <DatePicker Header="Start Date" YearFormat="{}{year.full}" Date="{x:Bind ViewModel.ProjectBeginDate, Mode=TwoWay}" AutomationProperties.Name="Project Start Date" />
-                        <DatePicker Grid.Column="1" Header="End Date" YearFormat="{}{year.full}" Date="{x:Bind ViewModel.ProjectEndDate, Mode=TwoWay}" AutomationProperties.Name="Project End Date" />
+                    <Grid x:Name="ProjectFormColumns" ColumnSpacing="16" RowSpacing="8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBlock Text="Project Name"/><TextBox Grid.Column="1" Grid.Row="0" Text="{x:Bind ViewModel.ProjectName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Project Name"/>
+                        <TextBlock Grid.Row="1" Text="Description"/><TextBox Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.ProjectDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="84" AutomationProperties.Name="Project Description"/>
+                        <TextBlock Grid.Row="2" Text="Project Manager"/><ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{x:Bind ViewModel.Employees}" DisplayMemberPath="DisplayName" SelectedValuePath="EmployeeId" SelectedValue="{x:Bind ViewModel.ProjectManagerEmployeeId, Mode=TwoWay}" AutomationProperties.Name="Project Manager"/>
+                        <TextBlock Grid.Row="3" Text="Category"/><StackPanel Grid.Row="3" Grid.Column="1"><ComboBox ItemsSource="{x:Bind ViewModel.Categories}" DisplayMemberPath="CategoryName" SelectedValuePath="CategoryId" SelectedValue="{x:Bind ViewModel.CategoryId, Mode=TwoWay}" AutomationProperties.Name="Project Category"/><TextBlock Text="Choose active Category and Currency for legacy Projects without these assignments." Visibility="{x:Bind ViewModel.MissingProjectConfigurationVisibility, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/></StackPanel>
+                        <TextBlock Grid.Row="4" Text="Start Date"/><DatePicker Grid.Row="4" Grid.Column="1" YearFormat="{}{year.full}" Date="{x:Bind ViewModel.ProjectBeginDate, Mode=TwoWay}" MinWidth="240" AutomationProperties.Name="Project Start Date"/>
+                        <TextBlock Grid.Row="5" Text="End Date"/><DatePicker Grid.Row="5" Grid.Column="1" YearFormat="{}{year.full}" Date="{x:Bind ViewModel.ProjectEndDate, Mode=TwoWay}" MinWidth="240" AutomationProperties.Name="Project End Date"/>
+                        <TextBlock Grid.Row="6" Text="Currency"/><ComboBox Grid.Row="6" Grid.Column="1" ItemsSource="{x:Bind ViewModel.Currencies}" DisplayMemberPath="CurrencyCode" SelectedValuePath="CurrencyCode" SelectedValue="{x:Bind ViewModel.CurrencyCode, Mode=TwoWay}" AutomationProperties.Name="Project Currency"/>
+                        <TextBlock Grid.Row="7" Text="Estimated Budget"/><TextBox Grid.Row="7" Grid.Column="1" Text="{x:Bind ViewModel.ProjectBudget, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" InputScope="Number" AutomationProperties.Name="Estimated Budget"/>
+                        <TextBlock Grid.Row="8" Text="Estimated Effort Budget (days)" TextWrapping="Wrap"/><TextBox Grid.Row="8" Grid.Column="1" Text="{x:Bind ViewModel.ProjectEffortBudget, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" InputScope="Number" AutomationProperties.Name="Estimated Effort Budget"/>
+                        <TextBlock Grid.Row="9" Text="Priority"/><ComboBox Grid.Row="9" Grid.Column="1" ItemsSource="{x:Bind ViewModel.Priorities}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{x:Bind ViewModel.ProjectPriority, Mode=TwoWay}" AutomationProperties.Name="Project Priority"/>
+                        <TextBlock Grid.Row="10" Text="Status"/><ComboBox Grid.Row="10" Grid.Column="1" ItemsSource="{x:Bind ViewModel.Statuses}" DisplayMemberPath="StatusName" SelectedValuePath="StatusId" SelectedValue="{x:Bind ViewModel.ProjectStatusId, Mode=TwoWay}" AutomationProperties.Name="Project Status"/>
+                        <TextBlock Grid.Row="11" Text="Project Location"/><StackPanel Grid.Row="11" Grid.Column="1"><TextBox Text="{x:Bind ViewModel.ProjectLocation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter a formatted address or location" AutomationProperties.Name="Project Location"/><TextBlock Text="Location suggestions require an approved provider; manual entry is available." Opacity="0.72" TextWrapping="Wrap"/></StackPanel>
+                        <TextBlock Grid.Row="12" Text="Progress"/><StackPanel Grid.Row="12" Grid.Column="1" Spacing="4"><ProgressBar Maximum="100" Value="{x:Bind ViewModel.ProjectCompletionValue, Mode=OneWay}"/><TextBlock Text="{x:Bind ViewModel.ProjectCompletion, Mode=OneWay}" AutomationProperties.Name="Project completion percentage"/></StackPanel>
                     </Grid>
-                    <Grid x:Name="ProjectBudgetFields" ColumnSpacing="16">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBox Header="Estimated Budget" Text="{x:Bind ViewModel.ProjectBudget, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" InputScope="Number" AutomationProperties.Name="Estimated Budget" />
-                        <TextBox Grid.Column="1" Header="Estimated Effort Budget (days)" Text="{x:Bind ViewModel.ProjectEffortBudget, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" InputScope="Number" AutomationProperties.Name="Estimated Effort Budget" />
-                    </Grid>
-                    <Grid x:Name="ProjectConfigurationFields" ColumnSpacing="16">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <ComboBox Header="Currency" ItemsSource="{x:Bind ViewModel.Currencies}" DisplayMemberPath="CurrencyCode" SelectedValuePath="CurrencyCode" SelectedValue="{x:Bind ViewModel.CurrencyCode, Mode=TwoWay}" AutomationProperties.Name="Project Currency" />
-                        <ComboBox Grid.Column="1" Header="Priority" ItemsSource="{x:Bind ViewModel.Priorities}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{x:Bind ViewModel.ProjectPriority, Mode=TwoWay}" AutomationProperties.Name="Project Priority" />
-                        <ComboBox Grid.Column="2" Header="Status" ItemsSource="{x:Bind ViewModel.Statuses}" DisplayMemberPath="StatusName" SelectedValuePath="StatusId" SelectedValue="{x:Bind ViewModel.ProjectStatusId, Mode=TwoWay}" AutomationProperties.Name="Project Status" />
-                    </Grid>
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Progress (automatically calculated)" />
-                        <ProgressBar Maximum="100" Value="{x:Bind ViewModel.ProjectCompletionValue, Mode=OneWay}" />
-                        <TextBlock Text="{x:Bind ViewModel.ProjectCompletion, Mode=OneWay}" AutomationProperties.Name="Project completion percentage" />
-                    </StackPanel>
-                    <TextBox Header="Project Location" Text="{x:Bind ViewModel.ProjectLocation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter a formatted address or location" AutomationProperties.Name="Project Location" />
-                    <TextBlock Text="Location suggestions require an approved provider; manual entry is available." Opacity="0.72" TextWrapping="Wrap" />
                     <CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}">
                         <AppBarButton Icon="Save" Label="Save Project" Command="{x:Bind ViewModel.SaveProjectCommand}" />
                         <AppBarButton Icon="Folder" Label="Archive" Command="{x:Bind ViewModel.ArchiveProjectCommand}" Visibility="{x:Bind ViewModel.ArchiveProjectVisibility, Mode=OneWay}" />
@@ -89,8 +103,29 @@
                         <TextBlock Text="Assigned Tasks" FontSize="20" FontWeight="SemiBold" />
                         <CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"><AppBarButton Icon="Add" Label="Add Task" Command="{x:Bind ViewModel.NewTaskCommand}" /></CommandBar>
                     </Grid>
-                    <CheckBox Content="Show archived Tasks" IsChecked="{x:Bind ViewModel.IncludeArchivedTasks, Mode=TwoWay}" AutomationProperties.Name="Show archived Tasks" />
-                    <ListView x:Name="AssignedTasksList" ItemsSource="{x:Bind ViewModel.Tasks}" SelectionMode="None" AutomationProperties.Name="Assigned Tasks">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBox PlaceholderText="Search tasks" Text="{x:Bind ViewModel.TaskSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search tasks" />
+                        <CommandBar Grid.Column="1" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Find" Label="" ToolTipService.ToolTip="Search tasks" Command="{x:Bind ViewModel.SearchTasksCommand}" AutomationProperties.Name="Search tasks" /></CommandBar>
+                        <CheckBox Grid.Column="2" Content="Archived" IsChecked="{x:Bind ViewModel.IncludeArchivedTasks, Mode=TwoWay}" Command="{x:Bind ViewModel.SearchTasksCommand}" AutomationProperties.Name="Show archived Tasks" />
+                    </Grid>
+                    <StackPanel Spacing="6">
+                        <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="Advanced task filters" VerticalAlignment="Center" FontWeight="SemiBold"/><ComboBox Grid.Column="1" Width="80" ItemsSource="{x:Bind ViewModel.FilterLogicOptions}" SelectedItem="{x:Bind ViewModel.TaskFilterLogic, Mode=TwoWay}" AutomationProperties.Name="Combine task filters"/><Button Grid.Column="2" Content="Add condition" Command="{x:Bind ViewModel.AddTaskFilterCommand}"/><Button Grid.Column="3" Content="Clear" Command="{x:Bind ViewModel.ClearTaskFiltersCommand}"/>
+                        </Grid>
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.TaskFilters}"><ItemsControl.ItemTemplate><DataTemplate>
+                            <Grid ColumnSpacing="4" Margin="0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <ComboBox ItemsSource="{Binding Fields}" SelectedItem="{Binding Field, Mode=TwoWay}" AutomationProperties.Name="Task filter field"/>
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding Operators}" SelectedItem="{Binding Operation, Mode=TwoWay}" AutomationProperties.Name="Task filter operator"/>
+                                <TextBox Grid.Column="2" Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Value / yyyy-MM-dd" Visibility="{Binding TextValueVisibility}" AutomationProperties.Name="Task filter value"/>
+                                <ComboBox Grid.Column="2" ItemsSource="{Binding LookupOptions}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Value, Mode=TwoWay}" Visibility="{Binding LookupVisibility}" AutomationProperties.Name="Task lookup filter value"/>
+                                <TextBox Grid.Column="3" Text="{Binding SecondValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Second value" Visibility="{Binding SecondValueVisibility}" AutomationProperties.Name="Task filter second value"/>
+                                <Button Grid.Column="4" Content="Remove" Click="OnRemoveTaskFilterClick" AutomationProperties.Name="Remove task filter"/>
+                            </Grid>
+                        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                        <Button Content="Apply filters" Command="{x:Bind ViewModel.ApplyTaskFiltersCommand}"/>
+                    </StackPanel>
+                    <ListView x:Name="AssignedTasksList" ItemsSource="{x:Bind ViewModel.Tasks}" SelectionMode="None" AutomationProperties.Name="Assigned Tasks" Height="360">
                         <ListView.ItemTemplate>
                             <DataTemplate>
                                 <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="8">
@@ -98,11 +133,7 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                         <StackPanel Spacing="3">
                                             <TextBlock Text="{Binding TaskName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding AssignedEmployeeName}" Opacity="0.78" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding BeginDateDisplay}" Opacity="0.78" />
-                                            <TextBlock Text="{Binding EndDateDisplay}" Opacity="0.78" />
-                                            <TextBlock Text="{Binding StatusName}" />
-                                            <TextBlock Text="{Binding ArchiveLabel}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding SummaryDisplay}" Opacity="0.78" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                         <CommandBar Grid.Column="1" DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed" VerticalAlignment="Center">
                                             <AppBarButton Icon="View" Label="Details" Click="OnTaskDetailsClick" AutomationProperties.Name="View task details" />
@@ -113,6 +144,13 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind ViewModel.TaskPageSummary, Mode=OneWay}" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" ItemsSource="{x:Bind ViewModel.PageSizes}" SelectedItem="{x:Bind ViewModel.TaskPageSize, Mode=TwoWay}" SelectionChanged="OnTaskPageSizeChanged" AutomationProperties.Name="Tasks per page" />
+                        <Button Grid.Column="2" Content="Previous" Command="{x:Bind ViewModel.PreviousTaskPageCommand}" />
+                        <Button Grid.Column="3" Content="Next" Command="{x:Bind ViewModel.NextTaskPageCommand}" />
+                    </Grid>
                 </StackPanel>
             </Border>
 
@@ -133,7 +171,6 @@
               <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="End Date:" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{x:Bind ViewModel.TaskDetailsEndDate, Mode=OneWay}"/></Grid>
               <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Cost in Days:" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{x:Bind ViewModel.TaskDetailsCostInDays, Mode=OneWay}"/></Grid>
               <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Cost:" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{x:Bind ViewModel.TaskDetailsCost, Mode=OneWay}"/></Grid>
-              <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Currency:" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{x:Bind ViewModel.TaskDetailsCurrency, Mode=OneWay}"/></Grid>
               <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Priority:" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{x:Bind ViewModel.TaskPriorityName, Mode=OneWay}"/></Grid>
               <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Status:" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{x:Bind ViewModel.TaskStatusName, Mode=OneWay}"/></Grid>
               <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="Completion:" FontWeight="SemiBold"/><TextBlock Grid.Column="1" Text="{x:Bind ViewModel.TaskDetailsCompletion, Mode=OneWay}"/></Grid>
@@ -141,15 +178,21 @@
               <CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Edit" Label="Edit task" Click="OnEditLoadedTaskClick" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}" /><AppBarButton Icon="Edit" Label="Update status" Click="OnEditLoadedTaskClick" Visibility="{x:Bind ViewModel.EmployeeVisibility, Mode=OneWay}"/><AppBarButton Icon="Folder" Label="Archive" Command="{x:Bind ViewModel.ArchiveTaskCommand}" Visibility="{x:Bind ViewModel.ArchiveTaskVisibility, Mode=OneWay}"/><AppBarButton Icon="Undo" Label="Restore" Command="{x:Bind ViewModel.RestoreTaskCommand}" Visibility="{x:Bind ViewModel.RestoreTaskVisibility, Mode=OneWay}"/></CommandBar>
             </StackPanel>
             <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.TaskEditFormVisibility, Mode=OneWay}">
-            <TextBox Header="Task Name" Text="{x:Bind ViewModel.TaskName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}" AutomationProperties.Name="Task Name" />
-            <TextBox Header="Description" Text="{x:Bind ViewModel.TaskDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" AutomationProperties.Name="Task Description" />
-            <ComboBox Header="Assigned Employee" ItemsSource="{x:Bind ViewModel.Employees}" DisplayMemberPath="DisplayName" SelectedValuePath="EmployeeId" SelectedValue="{x:Bind ViewModel.AssignedEmployeeId, Mode=TwoWay}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}" AutomationProperties.Name="Assigned Employee" />
-            <Grid x:Name="TaskDateFields" ColumnSpacing="16" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"><Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="200"/><ColumnDefinition Width="*" MinWidth="200"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><DatePicker Header="Begin Date" YearFormat="{}{year.full}" Date="{x:Bind ViewModel.TaskBeginDate, Mode=TwoWay}" MinWidth="200"/><DatePicker Grid.Column="1" Header="End Date" YearFormat="{}{year.full}" Date="{x:Bind ViewModel.TaskEndDate, Mode=TwoWay}" MinWidth="200"/></Grid>
-            <Grid x:Name="TaskCostFields" ColumnSpacing="16" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><TextBox Header="Cost in Days" Text="{x:Bind ViewModel.TaskCostInDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/><TextBox Grid.Column="1" Header="Cost (Project Currency)" Text="{x:Bind ViewModel.TaskCost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/></Grid>
-            <Grid x:Name="TaskPriorityStatusFields" ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><ComboBox Header="Priority" ItemsSource="{x:Bind ViewModel.Priorities}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{x:Bind ViewModel.TaskPriority, Mode=TwoWay}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"/><ComboBox Grid.Column="1" Header="Status" ItemsSource="{x:Bind ViewModel.Statuses}" DisplayMemberPath="StatusName" SelectedValuePath="StatusId" SelectedValue="{x:Bind ViewModel.TaskStatusId, Mode=TwoWay}" AutomationProperties.Name="Task Status"/></Grid>
-            <StackPanel Spacing="4"><TextBlock Text="Completion percentage (from status)"/><ProgressBar Maximum="100" Value="{x:Bind ViewModel.TaskCompletionValue, Mode=OneWay}"/><TextBlock Text="{x:Bind ViewModel.TaskCompletion, Mode=OneWay}"/></StackPanel>
-            <CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Save" Label="Save Task" Command="{x:Bind ViewModel.SaveTaskCommand}"/><AppBarButton Icon="Folder" Label="Archive" Command="{x:Bind ViewModel.ArchiveTaskCommand}" Visibility="{x:Bind ViewModel.ArchiveTaskVisibility, Mode=OneWay}"/><AppBarButton Icon="Undo" Label="Restore" Command="{x:Bind ViewModel.RestoreTaskCommand}" Visibility="{x:Bind ViewModel.RestoreTaskVisibility, Mode=OneWay}"/><AppBarButton Icon="Delete" Label="Delete" Command="{x:Bind ViewModel.DeleteTaskCommand}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"/></CommandBar>
-            <CheckBox Content="I understand this permanently deletes the selected record" IsChecked="{x:Bind ViewModel.ConfirmPermanentDeletion, Mode=TwoWay}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"/>
+            <Grid x:Name="TaskEditColumns" ColumnSpacing="16" RowSpacing="8">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <TextBlock Text="Task Name"/><TextBox Grid.Column="1" Text="{x:Bind ViewModel.TaskName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}" AutomationProperties.Name="Task Name"/>
+              <TextBlock Grid.Row="1" Text="Description"/><TextBox Grid.Row="1" Grid.Column="1" Text="{x:Bind ViewModel.TaskDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" AutomationProperties.Name="Task Description"/>
+              <TextBlock Grid.Row="2" Text="Assigned Employee"/><ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Employees}" DisplayMemberPath="DisplayName" SelectedValuePath="EmployeeId" SelectedValue="{x:Bind ViewModel.AssignedEmployeeId, Mode=TwoWay}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}" AutomationProperties.Name="Assigned Employee"/>
+              <TextBlock Grid.Row="3" Text="Begin Date"/><DatePicker Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch" YearFormat="{}{year.full}" Date="{x:Bind ViewModel.TaskBeginDate, Mode=TwoWay}" MinWidth="240" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"/>
+              <TextBlock Grid.Row="4" Text="End Date"/><DatePicker Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" YearFormat="{}{year.full}" Date="{x:Bind ViewModel.TaskEndDate, Mode=TwoWay}" MinWidth="240" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"/>
+              <TextBlock Grid.Row="5" Text="{x:Bind ViewModel.TaskCostHeader, Mode=OneWay}"/><TextBox Grid.Row="5" Grid.Column="1" Text="{x:Bind ViewModel.TaskCost, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"/>
+              <TextBlock Grid.Row="6" Text="Cost in Days"/><TextBox Grid.Row="6" Grid.Column="1" Text="{x:Bind ViewModel.TaskCostInDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"/>
+              <TextBlock Grid.Row="7" Text="Priority"/><ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{x:Bind ViewModel.Priorities}" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{x:Bind ViewModel.TaskPriority, Mode=TwoWay}" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"/>
+              <TextBlock Grid.Row="8" Text="Status"/><ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{x:Bind ViewModel.Statuses}" DisplayMemberPath="StatusName" SelectedValuePath="StatusId" SelectedValue="{x:Bind ViewModel.TaskStatusId, Mode=TwoWay}" AutomationProperties.Name="Task Status"/>
+              <TextBlock Grid.Row="9" Text="Completion Percentage"/><StackPanel Grid.Row="9" Grid.Column="1" Spacing="4"><ProgressBar Maximum="100" Value="{x:Bind ViewModel.TaskCompletionValue, Mode=OneWay}"/><TextBlock Text="{x:Bind ViewModel.TaskCompletion, Mode=OneWay}"/></StackPanel>
+            </Grid>
+            <CommandBar DefaultLabelPosition="Right" OverflowButtonVisibility="Collapsed"><AppBarButton Icon="Save" Label="Save Task" Command="{x:Bind ViewModel.SaveTaskCommand}"/><AppBarButton Icon="Folder" Label="Archive" Command="{x:Bind ViewModel.ArchiveTaskCommand}" Visibility="{x:Bind ViewModel.ArchiveTaskVisibility, Mode=OneWay}"/><AppBarButton Icon="Undo" Label="Restore" Command="{x:Bind ViewModel.RestoreTaskCommand}" Visibility="{x:Bind ViewModel.RestoreTaskVisibility, Mode=OneWay}"/><AppBarButton Icon="Delete" Label="Delete" Click="OnDeleteTaskClick" Visibility="{x:Bind ViewModel.AdministratorVisibility, Mode=OneWay}"/></CommandBar>
             </StackPanel>
           </StackPanel>
         </ScrollViewer>

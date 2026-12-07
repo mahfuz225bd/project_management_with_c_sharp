@@ -11,7 +11,7 @@
     <NavigationView
         x:Name="AppNavigation"
         IsBackButtonVisible="Collapsed"
-        IsSettingsVisible="False"
+        IsSettingsVisible="True"
         IsTitleBarAutoPaddingEnabled="True"
         PaneDisplayMode="LeftCompact"
         SelectionChanged="OnNavigationSelectionChanged"
@@ -30,12 +30,6 @@
                 <NavigationViewItem.Icon><SymbolIcon Symbol="Sync" /></NavigationViewItem.Icon>
             </NavigationViewItem>
         </NavigationView.MenuItems>
-
-        <NavigationView.PaneFooter>
-            <NavigationViewItem Content="Settings" Tag="Settings">
-                <NavigationViewItem.Icon><SymbolIcon Symbol="Setting" /></NavigationViewItem.Icon>
-            </NavigationViewItem>
-        </NavigationView.PaneFooter>
 
         <NavigationView.Content>
             <Grid Padding="32,24,32,32" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">

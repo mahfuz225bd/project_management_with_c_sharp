@@ -17,11 +17,12 @@ public sealed class TaskService(
     IProjectConfigurationRepository configuration,
     IAuditRepository audit)
 {
-    public async Task<PagedResponse<TaskListItemResponse>> GetPageAsync(RequestActor actor, int page, int pageSize, string? search, int? projectId, bool includeArchived, CancellationToken cancellationToken)
+    public async Task<PagedResponse<TaskListItemResponse>> GetPageAsync(RequestActor actor, int page, int pageSize, string? search, int? projectId, bool includeArchived, CancellationToken cancellationToken, IReadOnlyList<ListFilterCondition>? filters = null, string filterLogic = "AND")
     {
         ValidatePage(page, pageSize);
         int? assignedTo = actor.Role == UserRole.Employee ? actor.EmployeeId : null;
-        var result = await tasks.GetPageAsync(new TaskQuery(page, pageSize, search, projectId, includeArchived, assignedTo), cancellationToken);
+        ListFilterValidator.Validate(filters, filterLogic, ListFilterEntity.Task);
+        var result = await tasks.GetPageAsync(new TaskQuery(page, pageSize, search, projectId, includeArchived, assignedTo, filters, filterLogic), cancellationToken);
         var responses = new List<TaskListItemResponse>(result.Items.Count);
         foreach (var task in result.Items)
             responses.Add(await ToListResponseAsync(task, cancellationToken));

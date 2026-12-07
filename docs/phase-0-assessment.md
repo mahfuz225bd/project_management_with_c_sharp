@@ -10,16 +10,16 @@ The repository preserves the intended layered solution and contains a sound scaf
 
 ## Actual implementation state
 
-| Area | Present | Missing for the approved Project/Task requirements |
-| --- | --- | --- |
-| Domain | Employee validation and baseline `Project`/`TaskItem` records | Project/category/status/archive models, priority/date/money validation, task completion and weighted-progress rules |
-| Application | Employee profile, bootstrap, outbox and profile authorization services | Project/task use cases, authorization decisions, category/status management, audit abstraction, progress calculation |
-| Contracts | Baseline project/task response records | Create/update/list/detail/archive/delete contracts, validation contracts, categories, statuses, audit and pagination/filtering contracts |
-| MySQL infrastructure | Dapper/MySqlConnector connection factory and read-only project/task repositories | All writes, filtering, transactions, employee/category/status lookup, archive/delete checks, audit insertion and progress recalculation |
-| API | Health, bootstrap, username/password sign-in, and revocable sessions | Every Project/Task/category/status/audit endpoint and server-side policy enforcement |
-| Desktop | Accessible WinUI shell, navigation and placeholder states | MVVM Project workspace, Project Information Form, selectors, task components, details panel, validation, loading/error states and API client services |
-| SQLite/sync | Minimal durable outbox and metadata tables | Approved cache, data protection, versioning/idempotency server support, conflict resolution and synchronization UI |
-| Tests | 7 unit/health tests | Project/task domain, API, MySQL integration, authorization, migration, UI workflow and accessibility coverage |
+| Area                 | Present                                                                          | Missing for the approved Project/Task requirements                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain               | Employee validation and baseline `Project`/`TaskItem` records                    | Project/category/status/archive models, priority/date/money validation, task completion and weighted-progress rules                                   |
+| Application          | Employee profile, bootstrap, outbox and profile authorization services           | Project/task use cases, authorization decisions, category/status management, audit abstraction, progress calculation                                  |
+| Contracts            | Baseline project/task response records                                           | Create/update/list/detail/archive/delete contracts, validation contracts, categories, statuses, audit and pagination/filtering contracts              |
+| MySQL infrastructure | Dapper/MySqlConnector connection factory and read-only project/task repositories | All writes, filtering, transactions, employee/category/status lookup, archive/delete checks, audit insertion and progress recalculation               |
+| API                  | Health, bootstrap, username/password sign-in, and revocable sessions             | Every Project/Task/category/status/audit endpoint and server-side policy enforcement                                                                  |
+| Desktop              | Accessible WinUI shell, navigation and placeholder states                        | MVVM Project workspace, Project Information Form, selectors, task components, details panel, validation, loading/error states and API client services |
+| SQLite/sync          | Minimal durable outbox and metadata tables                                       | Approved cache, data protection, versioning/idempotency server support, conflict resolution and synchronization UI                                    |
+| Tests                | 7 unit/health tests                                                              | Project/task domain, API, MySQL integration, authorization, migration, UI workflow and accessibility coverage                                         |
 
 ### Existing reusable implementation
 

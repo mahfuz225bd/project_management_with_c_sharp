@@ -21,26 +21,26 @@ The exact DDL must be generated only after the preflight checks below succeed on
 
 ### New table: `project_categories`
 
-| Column | Proposed type and rule |
-| --- | --- |
-| `category_id` | `INT NOT NULL AUTO_INCREMENT`, primary key |
+| Column          | Proposed type and rule                                                                        |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `category_id`   | `INT NOT NULL AUTO_INCREMENT`, primary key                                                    |
 | `category_name` | `VARCHAR(255) NOT NULL`, unique under the database's approved case-sensitivity/collation rule |
-| `is_active` | `BOOLEAN NOT NULL DEFAULT TRUE` |
-| `created_at` | `DATETIME(6) NOT NULL` |
-| `updated_at` | `DATETIME(6) NOT NULL` |
+| `is_active`     | `BOOLEAN NOT NULL DEFAULT TRUE`                                                               |
+| `created_at`    | `DATETIME(6) NOT NULL`                                                                        |
+| `updated_at`    | `DATETIME(6) NOT NULL`                                                                        |
 
 Administrators create, rename, and deactivate categories. There is no delete endpoint or `ON DELETE CASCADE`; categories referenced by a Project are retained.
 
 ### New table: `project_task_statuses`
 
-| Column | Proposed type and rule |
-| --- | --- |
-| `status_id` | `INT NOT NULL`, primary key; never renumbered |
-| `status_name` | `VARCHAR(100) NOT NULL`, unique |
-| `is_active` | `BOOLEAN NOT NULL DEFAULT TRUE` |
+| Column                  | Proposed type and rule                                    |
+| ----------------------- | --------------------------------------------------------- |
+| `status_id`             | `INT NOT NULL`, primary key; never renumbered             |
+| `status_name`           | `VARCHAR(100) NOT NULL`, unique                           |
+| `is_active`             | `BOOLEAN NOT NULL DEFAULT TRUE`                           |
 | `completion_percentage` | `DECIMAL(5,2) NULL`, with a `0..100` check when populated |
-| `created_at` | `DATETIME(6) NOT NULL` |
-| `updated_at` | `DATETIME(6) NOT NULL` |
+| `created_at`            | `DATETIME(6) NOT NULL`                                    |
+| `updated_at`            | `DATETIME(6) NOT NULL`                                    |
 
 The name catalog is seeded idempotently with the approved stable IDs: `1 Not Started`, `2 In Progress`, `3 Completed`, `4 Deferred`, and `5 Waiting on Someone Else`. `completion_percentage` remains `NULL` for every seed row until the owner approves all mappings. This deliberately prevents the application from claiming automatic completion before its business rule is defined.
 
@@ -48,30 +48,30 @@ Referenced statuses are deactivated rather than deleted. The database foreign ke
 
 ### Changes to `projects`
 
-| Change | Proposed rule |
-| --- | --- |
-| Add `category_id` | `INT NULL`, foreign key to `project_categories(category_id)`, `ON DELETE RESTRICT` |
-| Add `percentage_of_completion` | `DECIMAL(5,2) NOT NULL DEFAULT 0.00`, check `0..100`; server-owned calculated value |
-| Add `location` | `VARCHAR(500) NULL`; formatted selected or manually entered location |
-| Add `currency_code` | `CHAR(3) NULL`; uppercase ISO 4217 code validated by the server-approved catalog |
-| Add `is_archived` | `BOOLEAN NOT NULL DEFAULT FALSE` |
-| Add `archived_at` | `DATETIME(6) NULL` |
-| Add `archived_by_employee_id` | `INT NULL`, foreign key to `employees(employee_id)`, `ON DELETE RESTRICT` |
-| Add status foreign key | after legacy values are converted, `projects.status -> project_task_statuses.status_id`, `ON DELETE RESTRICT` |
-| Add validation checks | after data remediation: priority `IN (1,2,3)`, non-negative budgets, date ordering, and progress range |
+| Change                         | Proposed rule                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Add `category_id`              | `INT NULL`, foreign key to `project_categories(category_id)`, `ON DELETE RESTRICT`                            |
+| Add `percentage_of_completion` | `DECIMAL(5,2) NOT NULL DEFAULT 0.00`, check `0..100`; server-owned calculated value                           |
+| Add `location`                 | `VARCHAR(500) NULL`; formatted selected or manually entered location                                          |
+| Add `currency_code`            | `CHAR(3) NULL`; uppercase ISO 4217 code validated by the server-approved catalog                              |
+| Add `is_archived`              | `BOOLEAN NOT NULL DEFAULT FALSE`                                                                              |
+| Add `archived_at`              | `DATETIME(6) NULL`                                                                                            |
+| Add `archived_by_employee_id`  | `INT NULL`, foreign key to `employees(employee_id)`, `ON DELETE RESTRICT`                                     |
+| Add status foreign key         | after legacy values are converted, `projects.status -> project_task_statuses.status_id`, `ON DELETE RESTRICT` |
+| Add validation checks          | after data remediation: priority `IN (1,2,3)`, non-negative budgets, date ordering, and progress range        |
 
 `category_id` and `currency_code` begin nullable only to preserve existing Projects. The API requires an active category and supported currency for all new or edited Projects. Existing Projects need an owner-approved category/currency backfill before either column is made mandatory.
 
 ### Changes to `tasks`
 
-| Change | Proposed rule |
-| --- | --- |
-| Add `is_archived` | `BOOLEAN NOT NULL DEFAULT FALSE` |
-| Add `archived_at` | `DATETIME(6) NULL` |
-| Add `archived_by_employee_id` | `INT NULL`, foreign key to `employees(employee_id)`, `ON DELETE RESTRICT` |
-| Add assignment foreign key | `tasks.assigned_to -> employees.employee_id`, `ON DELETE RESTRICT`, after resolving orphan values |
-| Add status foreign key | after legacy values are converted, `tasks.status -> project_task_statuses.status_id`, `ON DELETE RESTRICT` |
-| Add validation checks | after data remediation: priority `IN (1,2,3)`, non-negative `cost`/`cost_in_days`, date ordering, and percentage range |
+| Change                        | Proposed rule                                                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Add `is_archived`             | `BOOLEAN NOT NULL DEFAULT FALSE`                                                                                       |
+| Add `archived_at`             | `DATETIME(6) NULL`                                                                                                     |
+| Add `archived_by_employee_id` | `INT NULL`, foreign key to `employees(employee_id)`, `ON DELETE RESTRICT`                                              |
+| Add assignment foreign key    | `tasks.assigned_to -> employees.employee_id`, `ON DELETE RESTRICT`, after resolving orphan values                      |
+| Add status foreign key        | after legacy values are converted, `tasks.status -> project_task_statuses.status_id`, `ON DELETE RESTRICT`             |
+| Add validation checks         | after data remediation: priority `IN (1,2,3)`, non-negative `cost`/`cost_in_days`, date ordering, and percentage range |
 
 `percentage_of_completion` remains nullable during the conversion. When the owner approves all status mappings and the server performs a verified recalculation, migration 002's follow-up can backfill it and change it to `NOT NULL`. The API, rather than a client or trigger, calculates and persists the percentage transactionally.
 

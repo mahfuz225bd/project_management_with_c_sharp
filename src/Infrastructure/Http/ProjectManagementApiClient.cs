@@ -55,8 +55,8 @@ public sealed class ProjectManagementApiClient(HttpClient httpClient)
     public async Task<PagedResponse<ProjectListItemResponse>> GetProjectsAsync(string? search, bool includeArchived, CancellationToken cancellationToken) =>
         await GetAsync<PagedResponse<ProjectListItemResponse>>($"api/projects?page=1&pageSize=100&includeArchived={includeArchived}&search={Uri.EscapeDataString(search ?? string.Empty)}", cancellationToken);
 
-    public Task<PagedResponse<ProjectListItemResponse>> GetProjectsPageAsync(int page, int pageSize, string? search, bool includeArchived, CancellationToken cancellationToken) =>
-        GetAsync<PagedResponse<ProjectListItemResponse>>($"api/projects?page={page}&pageSize={pageSize}&includeArchived={includeArchived}&search={Uri.EscapeDataString(search ?? string.Empty)}", cancellationToken);
+    public Task<PagedResponse<ProjectListItemResponse>> GetProjectsPageAsync(int page, int pageSize, string? search, bool includeArchived, CancellationToken cancellationToken, IReadOnlyList<ListFilterCondition>? filters = null, string filterLogic = "AND") =>
+        GetAsync<PagedResponse<ProjectListItemResponse>>($"api/projects?page={page}&pageSize={pageSize}&includeArchived={includeArchived}&search={Uri.EscapeDataString(search ?? string.Empty)}&filterLogic={filterLogic}&filters={Uri.EscapeDataString(JsonSerializer.Serialize(filters ?? []))}", cancellationToken);
 
     public Task<ProjectResponse> GetProjectAsync(int projectId, CancellationToken cancellationToken) => GetAsync<ProjectResponse>($"api/projects/{projectId}", cancellationToken);
     public Task<ProjectResponse> CreateProjectAsync(CreateProjectRequest request, CancellationToken cancellationToken) => SendAsync<ProjectResponse>(HttpMethod.Post, "api/projects", request, cancellationToken);
@@ -66,8 +66,8 @@ public sealed class ProjectManagementApiClient(HttpClient httpClient)
     public Task DeleteProjectAsync(int projectId, long recordVersion, CancellationToken cancellationToken) => SendAsync(HttpMethod.Delete, $"api/projects/{projectId}?recordVersion={recordVersion}", null, cancellationToken);
 
     public Task<IReadOnlyList<TaskListItemResponse>> GetProjectTasksAsync(int projectId, bool includeArchived, CancellationToken cancellationToken) => GetAsync<IReadOnlyList<TaskListItemResponse>>($"api/tasks/project/{projectId}?includeArchived={includeArchived}", cancellationToken);
-    public Task<PagedResponse<TaskListItemResponse>> GetTasksPageAsync(int page, int pageSize, string? search, int? projectId, bool includeArchived, CancellationToken cancellationToken) =>
-        GetAsync<PagedResponse<TaskListItemResponse>>($"api/tasks?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search ?? string.Empty)}&projectId={projectId}&includeArchived={includeArchived}", cancellationToken);
+    public Task<PagedResponse<TaskListItemResponse>> GetTasksPageAsync(int page, int pageSize, string? search, int? projectId, bool includeArchived, CancellationToken cancellationToken, IReadOnlyList<ListFilterCondition>? filters = null, string filterLogic = "AND") =>
+        GetAsync<PagedResponse<TaskListItemResponse>>($"api/tasks?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search ?? string.Empty)}&projectId={projectId}&includeArchived={includeArchived}&filterLogic={filterLogic}&filters={Uri.EscapeDataString(JsonSerializer.Serialize(filters ?? []))}", cancellationToken);
     public Task<TaskResponse> GetTaskAsync(int taskId, CancellationToken cancellationToken) => GetAsync<TaskResponse>($"api/tasks/{taskId}", cancellationToken);
     public Task<TaskResponse> CreateTaskAsync(CreateTaskRequest request, CancellationToken cancellationToken) => SendAsync<TaskResponse>(HttpMethod.Post, "api/tasks", request, cancellationToken);
     public Task<TaskResponse> UpdateTaskAsync(int taskId, UpdateTaskRequest request, CancellationToken cancellationToken) => SendAsync<TaskResponse>(HttpMethod.Put, $"api/tasks/{taskId}", request, cancellationToken);

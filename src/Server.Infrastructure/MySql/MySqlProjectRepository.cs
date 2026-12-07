@@ -20,8 +20,8 @@ public sealed class MySqlProjectRepository(MySqlConnectionFactory connectionFact
     public async Task<(IReadOnlyList<Project> Items, int TotalCount)> GetPageAsync(ProjectQuery query, CancellationToken cancellationToken)
     {
         await using var connection = await connectionFactory.OpenAsync(cancellationToken);
-        var where = BuildWhere(query);
-        var parameters = new { search = string.IsNullOrWhiteSpace(query.Search) ? null : $"%{query.Search.Trim()}%", query.IncludeArchived, query.VisibleToEmployeeId, take = query.PageSize, skip = (query.Page - 1) * query.PageSize };
+        var parameters = new DynamicParameters(new { search = string.IsNullOrWhiteSpace(query.Search) ? null : $"%{query.Search.Trim()}%", query.IncludeArchived, query.VisibleToEmployeeId, take = query.PageSize, skip = (query.Page - 1) * query.PageSize });
+        var where = BuildWhere(query, parameters);
         var command = $"{Sql} {where} ORDER BY is_archived, project_name, project_id LIMIT @take OFFSET @skip; SELECT COUNT(*) FROM projects p {where};";
         using var results = await connection.QueryMultipleAsync(new CommandDefinition(command, parameters, cancellationToken: cancellationToken));
         var rows = (await results.ReadAsync<ProjectRow>()).Select(Map).ToArray();
@@ -104,15 +104,29 @@ public sealed class MySqlProjectRepository(MySqlConnectionFactory connectionFact
         await connection.ExecuteAsync(new CommandDefinition(update, new { projectId }, cancellationToken: cancellationToken));
     }
 
-    private static string BuildWhere(ProjectQuery query)
+    private static string BuildWhere(ProjectQuery query, DynamicParameters parameters)
     {
         var conditions = new List<string> { "1 = 1" };
         if (!query.IncludeArchived)
             conditions.Add("p.is_archived = FALSE");
         if (!string.IsNullOrWhiteSpace(query.Search))
-            conditions.Add("p.project_name LIKE @search");
+            conditions.Add("""
+                (p.project_name LIKE @search OR CAST(p.project_id AS CHAR) LIKE @search
+                OR COALESCE(p.notes, '') LIKE @search OR COALESCE(p.location, '') LIKE @search
+                OR COALESCE(p.currency_code, '') LIKE @search OR CAST(p.priority AS CHAR) LIKE @search
+                OR CAST(p.status AS CHAR) LIKE @search OR CAST(COALESCE(p.budget, 0) AS CHAR) LIKE @search
+                OR CAST(COALESCE(p.budget_in_days, 0) AS CHAR) LIKE @search
+                OR DATE_FORMAT(p.begin_date, '%Y-%m-%d') LIKE @search OR DATE_FORMAT(p.end_date, '%Y-%m-%d') LIKE @search
+                OR CAST(p.percentage_of_completion AS CHAR) LIKE @search
+                OR EXISTS (SELECT 1 FROM employees e WHERE e.employee_id = p.employee_id
+                    AND CONCAT_WS(' ', e.first_name, e.last_name) LIKE @search)
+                OR EXISTS (SELECT 1 FROM project_categories c WHERE c.category_id = p.category_id AND c.category_name LIKE @search)
+                OR EXISTS (SELECT 1 FROM project_task_statuses s WHERE s.status_id = p.status AND s.status_name LIKE @search)
+                OR EXISTS (SELECT 1 FROM project_task_priorities pr WHERE pr.priority_id = p.priority AND pr.priority_name LIKE @search))
+                """);
         if (query.VisibleToEmployeeId.HasValue)
             conditions.Add("(p.employee_id = @VisibleToEmployeeId OR EXISTS (SELECT 1 FROM tasks vt WHERE vt.project_id = p.project_id AND vt.assigned_to = @VisibleToEmployeeId AND vt.is_archived = FALSE))");
+        ListFilterSql.Append(conditions, parameters, query.Filters, query.FilterLogic, ProjectManagement.Application.Services.ListFilterEntity.Project);
         return $"WHERE {string.Join(" AND ", conditions)}";
     }
 

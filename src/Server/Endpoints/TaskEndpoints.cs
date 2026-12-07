@@ -12,8 +12,8 @@ public static class TaskEndpoints
     {
         var group = app.MapGroup("/api/tasks").WithTags("Tasks");
 
-        group.MapGet("/", async Task<Ok<PagedResponse<TaskListItemResponse>>> (HttpContext context, TaskService service, int page, int pageSize, string? search, int? projectId, bool includeArchived, CancellationToken cancellationToken) =>
-            TypedResults.Ok(await service.GetPageAsync(RequestActorAccessor.Get(), page == 0 ? 1 : page, pageSize == 0 ? 25 : pageSize, search, projectId, includeArchived, cancellationToken)))
+        group.MapGet("/", async Task<Ok<PagedResponse<TaskListItemResponse>>> (HttpContext context, TaskService service, int page, int pageSize, string? search, int? projectId, bool includeArchived, string? filters, string? filterLogic, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await service.GetPageAsync(RequestActorAccessor.Get(), page == 0 ? 1 : page, pageSize == 0 ? 25 : pageSize, search, projectId, includeArchived, cancellationToken, ListFilterParser.Parse(filters), filterLogic ?? "AND")))
             .WithName("GetTasks").WithSummary("List authorized Tasks").Produces<PagedResponse<TaskListItemResponse>>();
 
         group.MapGet("/project/{projectId:int}", async Task<Ok<IReadOnlyList<TaskListItemResponse>>> (int projectId, bool includeArchived, HttpContext context, TaskService service, CancellationToken cancellationToken) =>

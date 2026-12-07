@@ -12,8 +12,8 @@ public static class ProjectEndpoints
     {
         var group = app.MapGroup("/api/projects").WithTags("Projects");
 
-        group.MapGet("/", async Task<Ok<PagedResponse<ProjectListItemResponse>>> (HttpContext context, ProjectService service, int page, int pageSize, string? search, bool includeArchived, CancellationToken cancellationToken) =>
-            TypedResults.Ok(await service.GetPageAsync(RequestActorAccessor.Get(), page == 0 ? 1 : page, pageSize == 0 ? 25 : pageSize, search, includeArchived, cancellationToken)))
+        group.MapGet("/", async Task<Ok<PagedResponse<ProjectListItemResponse>>> (HttpContext context, ProjectService service, int page, int pageSize, string? search, bool includeArchived, string? filters, string? filterLogic, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await service.GetPageAsync(RequestActorAccessor.Get(), page == 0 ? 1 : page, pageSize == 0 ? 25 : pageSize, search, includeArchived, cancellationToken, ListFilterParser.Parse(filters), filterLogic ?? "AND")))
             .WithName("GetProjects").WithSummary("List authorized Projects").Produces<PagedResponse<ProjectListItemResponse>>();
 
         group.MapGet("/{projectId:int}", async Task<Results<Ok<ProjectResponse>, NotFound>> (int projectId, HttpContext context, ProjectService service, CancellationToken cancellationToken) =>

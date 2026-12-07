@@ -31,7 +31,7 @@ The desktop application never connects directly to central MySQL. The API derive
 | `src/Domain`                | Domain models and rules                     |
 | `src/Contracts`             | API request/response contracts              |
 | `src/Infrastructure`        | HTTP API client and local SQLite foundation |
-| `src/Server`                 | ASP.NET Core API composition and endpoints   |
+| `src/Server`                | ASP.NET Core API composition and endpoints  |
 | `src/Server.Infrastructure` | MySQL persistence                           |
 | `tests/*`                   | Unit and integration test projects          |
 

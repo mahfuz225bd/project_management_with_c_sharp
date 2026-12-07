@@ -1,4 +1,5 @@
 using ProjectManagement.Domain.Entities;
+using ProjectManagement.Contracts.Projects;
 
 namespace ProjectManagement.Application.Abstractions;
 
@@ -17,7 +18,7 @@ public interface ITaskRepository
 }
 
 /// <summary>Server-side Task list filtering.</summary>
-public sealed record TaskQuery(int Page, int PageSize, string? Search, int? ProjectId, bool IncludeArchived, int? AssignedEmployeeId);
+public sealed record TaskQuery(int Page, int PageSize, string? Search, int? ProjectId, bool IncludeArchived, int? AssignedEmployeeId, IReadOnlyList<ListFilterCondition>? Filters = null, string FilterLogic = "AND");
 
 /// <summary>Validated Task values persisted for a create or update.</summary>
 public sealed record TaskDraft(string Title, string? Description, int ProjectId, int AssignedEmployeeId, DateOnly? BeginDate, DateOnly? EndDate, decimal? CostInDays, decimal? Cost, int Priority, int StatusId);

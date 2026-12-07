@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -43,10 +44,23 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
     public ObservableCollection<ProjectTaskStatusResponse> Statuses { get; } = [];
     public ObservableCollection<CurrencyResponse> Currencies { get; } = [];
     public ObservableCollection<PriorityOption> Priorities { get; } = [];
+    public IReadOnlyList<int> PageSizes { get; } = [10, 25, 50, 100];
+    public ObservableCollection<FilterConditionEditor> ProjectFilters { get; } = [];
+    public ObservableCollection<FilterConditionEditor> TaskFilters { get; } = [];
+    public IReadOnlyList<string> FilterLogicOptions { get; } = ["AND", "OR"];
 
     [ObservableProperty] public partial ProjectListItemResponse? SelectedProject { get; set; }
     [ObservableProperty] public partial TaskListItemResponse? SelectedTask { get; set; }
     [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TaskSearchText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ProjectFilterLogic { get; set; } = "AND";
+    [ObservableProperty] public partial string TaskFilterLogic { get; set; } = "AND";
+    [ObservableProperty] public partial int ProjectPage { get; set; } = 1;
+    [ObservableProperty] public partial int ProjectPageSize { get; set; } = 25;
+    [ObservableProperty] public partial int ProjectTotalCount { get; set; }
+    [ObservableProperty] public partial int TaskPage { get; set; } = 1;
+    [ObservableProperty] public partial int TaskPageSize { get; set; } = 25;
+    [ObservableProperty] public partial int TaskTotalCount { get; set; }
     [ObservableProperty] public partial bool IncludeArchived { get; set; }
     [ObservableProperty] public partial bool IncludeArchivedTasks { get; set; }
     [ObservableProperty] public partial string StatusMessage { get; set; } = "Load your authorized Projects.";
@@ -100,6 +114,7 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
     public Visibility TaskDetailsVisibility => IsTaskEditorOpen && IsTaskDetailsMode ? Visibility.Visible : Visibility.Collapsed;
     public Visibility TaskEditFormVisibility => IsTaskEditorOpen && !IsTaskDetailsMode ? Visibility.Visible : Visibility.Collapsed;
     public string TaskPanelTitle => IsTaskDetailsMode ? "Task details" : TaskId == 0 ? "New task" : IsAdministrator ? "Edit task" : "Update task status";
+    public string TaskCostHeader => string.IsNullOrWhiteSpace(CurrencyCode) ? "Cost (Project Currency)" : $"Cost ({CurrencyCode})";
     public string TaskBeginDateDisplay => TaskBeginDate.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
     public string TaskEndDateDisplay => TaskEndDate.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
     public string TaskDetailsBeginDate => TaskDetails?.BeginDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
@@ -108,9 +123,15 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
         ?? CurrentTaskSummary?.EndDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "Not set";
     public string TaskDetailsDescription => string.IsNullOrWhiteSpace(TaskDetails?.Description) ? "Not set" : TaskDetails.Description;
     public string TaskDetailsCostInDays => (TaskDetails?.CostInDays ?? CurrentTaskSummary?.CostInDays)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "Not set";
-    public string TaskDetailsCost => (TaskDetails?.Cost ?? CurrentTaskSummary?.Cost)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "Not set";
-    public string TaskDetailsCurrency => !string.IsNullOrWhiteSpace(TaskDetails?.CurrencyCode) ? TaskDetails.CurrencyCode
-        : !string.IsNullOrWhiteSpace(CurrentTaskSummary?.CurrencyCode) ? CurrentTaskSummary.CurrencyCode : "Not set";
+    public string TaskDetailsCost
+    {
+        get
+        {
+            var currency = TaskDetails?.CurrencyCode ?? CurrentTaskSummary?.CurrencyCode;
+            var cost = TaskDetails?.Cost ?? CurrentTaskSummary?.Cost;
+            return cost is null ? "Not set" : $"{currency ?? "Not set"}: {cost.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}";
+        }
+    }
     public string TaskDetailsCompletion => TaskDetails?.CompletionPercentage is { } completion
         ? $"{completion.ToString(System.Globalization.CultureInfo.InvariantCulture)}%"
         : CurrentTaskSummary?.CompletionPercentage is { } cachedCompletion
@@ -126,6 +147,14 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
     public Visibility MissingProjectConfigurationVisibility => ProjectId > 0 && (CategoryId is null or <= 0 || string.IsNullOrWhiteSpace(CurrencyCode)) ? Visibility.Visible : Visibility.Collapsed;
     public double ProjectCompletionValue => (double)ProjectCompletion;
     public double TaskCompletionValue => (double)TaskCompletion;
+    public int ProjectPageCount => Math.Max(1, (int)Math.Ceiling((double)ProjectTotalCount / ProjectPageSize));
+    public int TaskPageCount => Math.Max(1, (int)Math.Ceiling((double)TaskTotalCount / TaskPageSize));
+    public string ProjectPageSummary => $"Page {ProjectPage} of {ProjectPageCount} ({ProjectTotalCount} projects)";
+    public bool CanGoToFirstProjectPage => ProjectPage > 1;
+    public bool CanGoToPreviousProjectPage => ProjectPage > 1;
+    public bool CanGoToNextProjectPage => ProjectPage < ProjectPageCount;
+    public bool CanGoToLastProjectPage => ProjectPage < ProjectPageCount;
+    public string TaskPageSummary => $"Page {TaskPage} of {TaskPageCount} ({TaskTotalCount} tasks)";
 
     partial void OnIsTaskEditorOpenChanged(bool value) => OnPropertyChanged(nameof(TaskEditorVisibility));
     partial void OnIsTaskDetailsModeChanged(bool value)
@@ -160,9 +189,22 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
         OnPropertyChanged(nameof(RestoreTaskVisibility));
     }
     partial void OnCategoryIdChanged(int? value) => OnPropertyChanged(nameof(MissingProjectConfigurationVisibility));
-    partial void OnCurrencyCodeChanged(string value) => OnPropertyChanged(nameof(MissingProjectConfigurationVisibility));
+    partial void OnCurrencyCodeChanged(string value) { OnPropertyChanged(nameof(MissingProjectConfigurationVisibility)); OnPropertyChanged(nameof(TaskCostHeader)); }
     partial void OnProjectCompletionChanged(decimal value) => OnPropertyChanged(nameof(ProjectCompletionValue));
     partial void OnTaskCompletionChanged(decimal value) => OnPropertyChanged(nameof(TaskCompletionValue));
+    partial void OnProjectPageChanged(int value) { OnPropertyChanged(nameof(ProjectPageSummary)); NotifyProjectPagingChanged(); }
+    partial void OnProjectTotalCountChanged(int value) { OnPropertyChanged(nameof(ProjectPageCount)); OnPropertyChanged(nameof(ProjectPageSummary)); NotifyProjectPagingChanged(); }
+    partial void OnProjectPageSizeChanged(int value) { OnPropertyChanged(nameof(ProjectPageCount)); OnPropertyChanged(nameof(ProjectPageSummary)); NotifyProjectPagingChanged(); }
+    private void NotifyProjectPagingChanged()
+    {
+        OnPropertyChanged(nameof(CanGoToFirstProjectPage));
+        OnPropertyChanged(nameof(CanGoToPreviousProjectPage));
+        OnPropertyChanged(nameof(CanGoToNextProjectPage));
+        OnPropertyChanged(nameof(CanGoToLastProjectPage));
+    }
+    partial void OnTaskPageChanged(int value) => OnPropertyChanged(nameof(TaskPageSummary));
+    partial void OnTaskTotalCountChanged(int value) { OnPropertyChanged(nameof(TaskPageCount)); OnPropertyChanged(nameof(TaskPageSummary)); }
+    partial void OnTaskPageSizeChanged(int value) { OnPropertyChanged(nameof(TaskPageCount)); OnPropertyChanged(nameof(TaskPageSummary)); }
     partial void OnTaskBeginDateChanged(DateTimeOffset value) => OnPropertyChanged(nameof(TaskBeginDateDisplay));
     partial void OnTaskEndDateChanged(DateTimeOffset value) => OnPropertyChanged(nameof(TaskEndDateDisplay));
     partial void OnTaskDetailsChanged(TaskResponse? value)
@@ -176,7 +218,6 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
         OnPropertyChanged(nameof(TaskDetailsDescription));
         OnPropertyChanged(nameof(TaskDetailsCostInDays));
         OnPropertyChanged(nameof(TaskDetailsCost));
-        OnPropertyChanged(nameof(TaskDetailsCurrency));
         OnPropertyChanged(nameof(TaskDetailsCompletion));
         OnPropertyChanged(nameof(TaskDetailsCreatedBy));
     }
@@ -202,9 +243,14 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
         try
         {
             var sync = await new OfflineSyncCoordinator(apiClient, localStore).SynchronizeAsync(cancellationToken);
+            // Load projects independently so a failed optional lookup (for example, an
+            // unavailable priority table) cannot make the entire Projects list appear empty.
+            try { await LoadProjectsAsync(cancellationToken); }
+            catch (ApiException exception) { StatusMessage = $"Projects: {exception.Message}"; }
+            catch (HttpRequestException exception) { StatusMessage = $"Projects: {exception.Message}"; }
             await LoadConfigurationAsync(cancellationToken);
-            await LoadProjectsAsync(cancellationToken);
-            StatusMessage = sync.Attempted == 0 ? "Synced." : $"Synced {sync.Acknowledged} pending change(s); {sync.Conflicts} need attention.";
+            if (string.IsNullOrWhiteSpace(StatusMessage) || StatusMessage == "Synced.")
+                StatusMessage = sync.Attempted == 0 ? "Synced." : $"Synced {sync.Acknowledged} pending change(s); {sync.Conflicts} need attention.";
         }
         catch (HttpRequestException)
         {
@@ -216,7 +262,60 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
     });
 
     [RelayCommand]
-    private async Task SearchAsync() => await ExecuteAsync(LoadProjectsAsync);
+    private async Task SearchAsync() => await ExecuteAsync(async ct => { ProjectPage = 1; await LoadProjectsAsync(ct); });
+
+    [RelayCommand]
+    private async Task SearchTasksAsync() => await ExecuteAsync(async ct => { TaskPage = 1; await LoadTasksAsync(ct); });
+
+    [RelayCommand]
+    private void AddProjectFilter() => ProjectFilters.Add(new FilterConditionEditor(FilterConditionEditor.ProjectFields, GetProjectFilterOptions));
+    [RelayCommand]
+    private void RemoveProjectFilter(FilterConditionEditor? filter) { if (filter is not null) ProjectFilters.Remove(filter); }
+    [RelayCommand]
+    private async Task ApplyProjectFiltersAsync() => await ExecuteAsync(async ct => { if (ProjectFilters.Any(f => !f.HasValue)) { StatusMessage = "Complete each Project filter condition before applying filters."; return; } ProjectPage = 1; await LoadProjectsAsync(ct); });
+    [RelayCommand]
+    private async Task ClearProjectFiltersAsync() => await ExecuteAsync(async ct => { ProjectFilters.Clear(); ProjectFilterLogic = "AND"; ProjectPage = 1; await LoadProjectsAsync(ct); });
+    [RelayCommand]
+    private void AddTaskFilter() => TaskFilters.Add(new FilterConditionEditor(FilterConditionEditor.TaskFields, GetTaskFilterOptions));
+
+    private FilterLookupOption[] GetProjectFilterOptions(string field) => field switch
+    {
+        "ProjectManager" => Employees.Select(x => new FilterLookupOption(x.EmployeeId.ToString(CultureInfo.InvariantCulture), x.DisplayName)).ToArray(),
+        "Category" => Categories.Select(x => new FilterLookupOption(x.CategoryId.ToString(CultureInfo.InvariantCulture), x.CategoryName)).ToArray(),
+        "CurrencyCode" => Currencies.Select(x => new FilterLookupOption(x.CurrencyCode, x.CurrencyCode)).ToArray(),
+        "Priority" => Priorities.Select(x => new FilterLookupOption(x.Value.ToString(CultureInfo.InvariantCulture), x.Name)).ToArray(),
+        "Status" => Statuses.Select(x => new FilterLookupOption(x.StatusId.ToString(CultureInfo.InvariantCulture), x.StatusName)).ToArray(),
+        _ => []
+    };
+
+    private FilterLookupOption[] GetTaskFilterOptions(string field) => field switch
+    {
+        "AssignedEmployee" => Employees.Select(x => new FilterLookupOption(x.EmployeeId.ToString(CultureInfo.InvariantCulture), x.DisplayName)).ToArray(),
+        "Priority" => Priorities.Select(x => new FilterLookupOption(x.Value.ToString(CultureInfo.InvariantCulture), x.Name)).ToArray(),
+        "Status" => Statuses.Select(x => new FilterLookupOption(x.StatusId.ToString(CultureInfo.InvariantCulture), x.StatusName)).ToArray(),
+        _ => []
+    };
+    [RelayCommand]
+    private void RemoveTaskFilter(FilterConditionEditor? filter) { if (filter is not null) TaskFilters.Remove(filter); }
+    [RelayCommand]
+    private async Task ApplyTaskFiltersAsync() => await ExecuteAsync(async ct => { if (TaskFilters.Any(f => !f.HasValue)) { StatusMessage = "Complete each Task filter condition before applying filters."; return; } TaskPage = 1; await LoadTasksAsync(ct); });
+    [RelayCommand]
+    private async Task ClearTaskFiltersAsync() => await ExecuteAsync(async ct => { TaskFilters.Clear(); TaskFilterLogic = "AND"; TaskPage = 1; await LoadTasksAsync(ct); });
+
+    [RelayCommand]
+    private async Task PreviousProjectPageAsync() => await ExecuteAsync(async ct => { if (ProjectPage > 1) { ProjectPage--; await LoadProjectsAsync(ct); } });
+
+    [RelayCommand]
+    private async Task FirstProjectPageAsync() => await ExecuteAsync(async ct => { if (ProjectPage > 1) { ProjectPage = 1; await LoadProjectsAsync(ct); } });
+    [RelayCommand]
+    private async Task NextProjectPageAsync() => await ExecuteAsync(async ct => { if (ProjectPage < ProjectPageCount) { ProjectPage++; await LoadProjectsAsync(ct); } });
+
+    [RelayCommand]
+    private async Task LastProjectPageAsync() => await ExecuteAsync(async ct => { if (ProjectPage < ProjectPageCount) { ProjectPage = ProjectPageCount; await LoadProjectsAsync(ct); } });
+    [RelayCommand]
+    private async Task PreviousTaskPageAsync() => await ExecuteAsync(async ct => { if (TaskPage > 1) { TaskPage--; await LoadTasksAsync(ct); } });
+    [RelayCommand]
+    private async Task NextTaskPageAsync() => await ExecuteAsync(async ct => { if (TaskPage < TaskPageCount) { TaskPage++; await LoadTasksAsync(ct); } });
 
     [RelayCommand]
     public async Task RefreshTasksAsync() => await ExecuteAsync(LoadTasksAsync);
@@ -412,8 +511,8 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
     private async Task DeleteTaskAsync() => await ExecuteAsync(async cancellationToken =>
     {
         EnsureAdministrator();
-        if (TaskId == 0 || !ConfirmPermanentDeletion)
-            throw new ApiException(400, "Select the permanent-delete confirmation checkbox before deleting a Task.");
+        if (TaskId == 0)
+            throw new ApiException(400, "Select a Task first.");
         await apiClient.DeleteTaskAsync(TaskId, TaskRecordVersion, cancellationToken);
         NewTask();
         await LoadTasksAsync(cancellationToken);
@@ -452,21 +551,38 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
 
     private async Task LoadConfigurationAsync(CancellationToken cancellationToken)
     {
-        var employees = await apiClient.GetActiveEmployeesAsync(cancellationToken);
-        Replace(Employees, employees);
-        Replace(Categories, await apiClient.GetCategoriesAsync(includeInactive: true, cancellationToken));
-        Replace(Statuses, await apiClient.GetStatusesAsync(includeInactive: true, cancellationToken));
-        Replace(Currencies, await apiClient.GetCurrenciesAsync(includeInactive: true, cancellationToken));
-        var priorities = await apiClient.GetPrioritiesAsync(includeInactive: true, cancellationToken);
-        Replace(Priorities, priorities.Select(priority => new PriorityOption(priority.PriorityId, priority.PriorityName, priority.IsActive)));
+        var failures = new List<string>();
+        try { Replace(Employees, await apiClient.GetActiveEmployeesAsync(cancellationToken)); }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException) { failures.Add($"Employees: {ex.Message}"); }
+        try { Replace(Categories, await apiClient.GetCategoriesAsync(includeInactive: true, cancellationToken)); }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException) { failures.Add($"Categories: {ex.Message}"); }
+        try { Replace(Statuses, await apiClient.GetStatusesAsync(includeInactive: true, cancellationToken)); }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException) { failures.Add($"Statuses: {ex.Message}"); }
+        try { Replace(Currencies, await apiClient.GetCurrenciesAsync(includeInactive: true, cancellationToken)); }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException) { failures.Add($"Currencies: {ex.Message}"); }
+        try
+        {
+            var priorities = await apiClient.GetPrioritiesAsync(includeInactive: true, cancellationToken);
+            Replace(Priorities, priorities.Select(priority => new PriorityOption(priority.PriorityId, priority.PriorityName, priority.IsActive)));
+            if (priorities.Count == 0) failures.Add("Priorities: project_task_priorities returned no records.");
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException) { failures.Add($"Priorities: {ex.Message}"); }
         if (session.EmployeeId.HasValue)
             await localStore.CacheStatusesAsync(session.EmployeeId.Value, await apiClient.GetStatusesAsync(cancellationToken), cancellationToken);
+        if (failures.Count > 0) StatusMessage = string.Join(" ", failures);
     }
 
     private async Task LoadProjectsAsync(CancellationToken cancellationToken)
     {
         var selectedProjectId = SelectedProject?.ProjectId ?? (ProjectId > 0 ? ProjectId : null);
-        var page = await apiClient.GetProjectsAsync(SearchText, IncludeArchived, cancellationToken);
+        var filters = ProjectFilters.Where(f => f.HasValue).Select(f => f.ToContract()).ToArray();
+        var page = await apiClient.GetProjectsPageAsync(ProjectPage, ProjectPageSize, SearchText, IncludeArchived, cancellationToken, filters, ProjectFilterLogic);
+        ProjectTotalCount = page.TotalCount;
+        if (ProjectPage > ProjectPageCount)
+        {
+            ProjectPage = ProjectPageCount;
+            page = await apiClient.GetProjectsPageAsync(ProjectPage, ProjectPageSize, SearchText, IncludeArchived, cancellationToken, filters, ProjectFilterLogic);
+        }
         _isReplacingProjectItems = true;
         try
         {
@@ -545,7 +661,15 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
             return;
         }
         var selectedTaskId = SelectedTask?.TaskId ?? (TaskId > 0 ? TaskId : null);
-        var tasks = await apiClient.GetProjectTasksAsync(ProjectId, IncludeArchivedTasks, cancellationToken);
+        var filters = TaskFilters.Where(f => f.HasValue).Select(f => f.ToContract()).ToArray();
+        var page = await apiClient.GetTasksPageAsync(TaskPage, TaskPageSize, TaskSearchText, ProjectId, IncludeArchivedTasks, cancellationToken, filters, TaskFilterLogic);
+        TaskTotalCount = page.TotalCount;
+        if (TaskPage > TaskPageCount)
+        {
+            TaskPage = TaskPageCount;
+            page = await apiClient.GetTasksPageAsync(TaskPage, TaskPageSize, TaskSearchText, ProjectId, IncludeArchivedTasks, cancellationToken, filters, TaskFilterLogic);
+        }
+        var tasks = page.Items;
         Replace(Tasks, tasks);
         if (session.EmployeeId.HasValue)
             await localStore.CacheTasksAsync(session.EmployeeId.Value, ProjectId, tasks, cancellationToken);
@@ -812,3 +936,37 @@ public partial class ProjectWorkspaceViewModel : ObservableObject, IRecipient<Ma
 
 /// <summary>Accessible priority selector item.</summary>
 public sealed record PriorityOption(int Value, string Name, bool IsActive);
+public sealed record FilterLookupOption(string Value, string Label);
+
+public sealed class FilterConditionEditor : ObservableObject
+{
+    public static IReadOnlyList<string> ProjectFields { get; } = ["ProjectName", "Description", "ProjectManager", "Category", "StartDate", "EndDate", "CurrencyCode", "EstimatedBudget", "EstimatedEffortBudget", "Priority", "Status", "ProjectLocation", "Progress"];
+    public static IReadOnlyList<string> TaskFields { get; } = ["TaskId", "TaskName", "Description", "AssignedEmployee", "BeginDate", "EndDate", "Cost", "CostInDays", "Priority", "Status", "CompletionPercentage"];
+    private readonly IReadOnlyList<string> fields;
+    private readonly Func<string, IReadOnlyList<FilterLookupOption>> lookupProvider;
+    private string _field;
+    private string operation = string.Empty;
+    private string value = string.Empty;
+    private string secondValue = string.Empty;
+    public FilterConditionEditor(IReadOnlyList<string> fields, Func<string, IReadOnlyList<FilterLookupOption>> lookupProvider) { this.fields = fields; this.lookupProvider = lookupProvider; _field = fields[0]; operation = Operators[0]; }
+    public IReadOnlyList<string> Fields => fields;
+    public IReadOnlyList<FilterLookupOption> LookupOptions => lookupProvider(Field);
+    public Visibility LookupVisibility => Field is "ProjectManager" or "Category" or "CurrencyCode" or "Priority" or "Status" or "AssignedEmployee" ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility TextValueVisibility => LookupVisibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    public IReadOnlyList<string> Operators => Field switch
+    {
+        "StartDate" or "EndDate" or "BeginDate" => ["Equals", "Before", "After", "Between", "IsEmpty", "IsNotEmpty"],
+        "ProjectManager" or "Category" or "Priority" or "Status" or "AssignedEmployee" => ["Equals", "NotEquals", "IsEmpty", "IsNotEmpty"],
+        "EstimatedBudget" or "EstimatedEffortBudget" or "Progress" or "TaskId" or "Cost" or "CostInDays" or "CompletionPercentage" => ["Equals", "NotEquals", "GreaterThan", "LessThan", "Between", "IsEmpty", "IsNotEmpty"],
+        _ => ["Equals", "NotEquals", "Contains", "StartsWith", "DoesNotContain", "IsEmpty", "IsNotEmpty"]
+    };
+    public string Field { get => _field; set { if (SetProperty(ref _field, value)) { Operation = Operators[0]; OnPropertyChanged(nameof(Operators)); OnPropertyChanged(nameof(NeedsSecondValue)); OnPropertyChanged(nameof(SecondValueVisibility)); OnPropertyChanged(nameof(NeedsValue)); OnPropertyChanged(nameof(LookupOptions)); OnPropertyChanged(nameof(LookupVisibility)); OnPropertyChanged(nameof(TextValueVisibility)); } } }
+    public string Operation { get => operation; set { if (SetProperty(ref operation, value)) { OnPropertyChanged(nameof(NeedsSecondValue)); OnPropertyChanged(nameof(SecondValueVisibility)); OnPropertyChanged(nameof(NeedsValue)); } } }
+    public string Value { get => value; set => SetProperty(ref this.value, value); }
+    public string SecondValue { get => secondValue; set => SetProperty(ref secondValue, value); }
+    public bool NeedsSecondValue => Operation == "Between";
+    public Visibility SecondValueVisibility => NeedsSecondValue ? Visibility.Visible : Visibility.Collapsed;
+    public bool NeedsValue => Operation is not ("IsEmpty" or "IsNotEmpty");
+    public bool HasValue => !NeedsValue || !string.IsNullOrWhiteSpace(Value) && (!NeedsSecondValue || !string.IsNullOrWhiteSpace(SecondValue));
+    public ListFilterCondition ToContract() => new(Field, Operation, Value, NeedsSecondValue ? SecondValue : null);
+}

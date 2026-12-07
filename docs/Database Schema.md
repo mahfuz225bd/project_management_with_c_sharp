@@ -16,24 +16,24 @@ The application requirements include security and synchronization capabilities t
 
 Stores employee contact/profile information and the login username and password hash.
 
-| Column            | Type           | SQL constraint/nullability                                      |
-| ----------------- | -------------- | --------------------------------------------------------------- |
-| `employee_id`     | `INT`          | `NOT NULL`, `AUTO_INCREMENT`, primary key                       |
-| `first_name`      | `VARCHAR(255)` | `NOT NULL`                                                      |
-| `last_name`       | `VARCHAR(255)` | `NOT NULL`                                                      |
-| `email`           | `VARCHAR(320)` | `NOT NULL`, unique                                              |
-| `job_title`       | `VARCHAR(25)`  | `NOT NULL`                                                      |
-| `business_phone`  | `VARCHAR(15)`  | `NULL`                                                          |
-| `home_phone`      | `VARCHAR(15)`  | `NULL`                                                          |
-| `mobile_phone`    | `VARCHAR(15)`  | `NULL`                                                          |
-| `address`         | `TEXT`         | `NULL`                                                          |
-| `city`            | `VARCHAR(50)`  | `NULL`                                                          |
-| `state/province`  | `VARCHAR(50)`  | `NULL`                                                          |
-| `zip/postal_code` | `VARCHAR(10)`  | `NULL`                                                          |
-| `country/region`  | `VARCHAR(50)`  | `NULL`                                                          |
-| `notes`           | `TEXT`         | `NULL`                                                          |
-| `username`        | `VARCHAR(255)` | `NOT NULL`, unique                                              |
-| `password_hash`   | `LONGTEXT`     | `NOT NULL`; password hash only, never plaintext                 |
+| Column            | Type           | SQL constraint/nullability                      |
+| ----------------- | -------------- | ----------------------------------------------- |
+| `employee_id`     | `INT`          | `NOT NULL`, `AUTO_INCREMENT`, primary key       |
+| `first_name`      | `VARCHAR(255)` | `NOT NULL`                                      |
+| `last_name`       | `VARCHAR(255)` | `NOT NULL`                                      |
+| `email`           | `VARCHAR(320)` | `NOT NULL`, unique                              |
+| `job_title`       | `VARCHAR(25)`  | `NOT NULL`                                      |
+| `business_phone`  | `VARCHAR(15)`  | `NULL`                                          |
+| `home_phone`      | `VARCHAR(15)`  | `NULL`                                          |
+| `mobile_phone`    | `VARCHAR(15)`  | `NULL`                                          |
+| `address`         | `TEXT`         | `NULL`                                          |
+| `city`            | `VARCHAR(50)`  | `NULL`                                          |
+| `state/province`  | `VARCHAR(50)`  | `NULL`                                          |
+| `zip/postal_code` | `VARCHAR(10)`  | `NULL`                                          |
+| `country/region`  | `VARCHAR(50)`  | `NULL`                                          |
+| `notes`           | `TEXT`         | `NULL`                                          |
+| `username`        | `VARCHAR(255)` | `NOT NULL`, unique                              |
+| `password_hash`   | `LONGTEXT`     | `NOT NULL`; password hash only, never plaintext |
 
 The SQL defines unique constraints named `uq_employees_username` and `uq_employees_email`.
 
@@ -43,38 +43,38 @@ The schema does not include account roles, account enablement, lockout state, em
 
 ### 1.2 `projects`
 
-| Column           | Type            | SQL constraint/nullability                                    |
-| ---------------- | --------------- | ------------------------------------------------------------- |
-| `project_id`     | `INT`           | `NOT NULL`, `AUTO_INCREMENT`, primary key                     |
-| `project_name`   | `VARCHAR(255)`  | `NOT NULL`                                                    |
-| `priority`       | `INT`           | `NULL`; allowed values unspecified                            |
-| `status`         | `INT`           | `NULL`; allowed values unspecified                            |
-| `begin_date`     | `DATE`          | `NULL`                                                        |
-| `end_date`       | `DATE`          | `NULL`                                                        |
-| `budget_in_days` | `DECIMAL(15,2)` | `NULL`; unit semantics need confirmation                     |
-| `budget`         | `DECIMAL(15,2)` | `NULL`; currency unspecified                                  |
-| `notes`          | `TEXT`          | `NULL`                                                        |
-| `employee_id`    | `INT`           | `NULL`; foreign key to `employees.employee_id`               |
+| Column           | Type            | SQL constraint/nullability                     |
+| ---------------- | --------------- | ---------------------------------------------- |
+| `project_id`     | `INT`           | `NOT NULL`, `AUTO_INCREMENT`, primary key      |
+| `project_name`   | `VARCHAR(255)`  | `NOT NULL`                                     |
+| `priority`       | `INT`           | `NULL`; allowed values unspecified             |
+| `status`         | `INT`           | `NULL`; allowed values unspecified             |
+| `begin_date`     | `DATE`          | `NULL`                                         |
+| `end_date`       | `DATE`          | `NULL`                                         |
+| `budget_in_days` | `DECIMAL(15,2)` | `NULL`; unit semantics need confirmation       |
+| `budget`         | `DECIMAL(15,2)` | `NULL`; currency unspecified                   |
+| `notes`          | `TEXT`          | `NULL`                                         |
+| `employee_id`    | `INT`           | `NULL`; foreign key to `employees.employee_id` |
 
 The foreign key is named `fk_projects_employee`.
 
 ### 1.3 `tasks`
 
-| Column                     | Type            | SQL constraint/nullability                                         |
-| -------------------------- | --------------- | ------------------------------------------------------------------ |
-| `task_id`                  | `INT`           | `NOT NULL`, `AUTO_INCREMENT`, primary key                          |
-| `project_id`               | `INT`           | `NOT NULL`; foreign key to `projects.project_id`                   |
-| `title`                    | `VARCHAR(255)`  | `NOT NULL`                                                         |
-| `priority`                 | `INT`           | `NULL`; allowed values unspecified                                 |
-| `status`                   | `INT`           | `NULL`; allowed values unspecified                                 |
-| `cost`                     | `DECIMAL(15,2)` | `NULL`; currency unspecified                                       |
-| `cost_in_days`             | `DECIMAL(15,2)` | `NULL`; unit semantics need confirmation                           |
-| `percentage_of_completion` | `DECIMAL(5,2)`  | `NULL`; range/validation needs confirmation                        |
-| `assigned_to`              | `INT`           | `NULL`; assignment meaning/FK is unspecified                       |
-| `description`              | `VARCHAR(500)`  | `NULL`                                                             |
-| `start_date`               | `DATE`          | `NULL`                                                             |
-| `due_date`                 | `DATE`          | `NULL`                                                             |
-| `employee_id`              | `INT`           | `NULL`; foreign key to `employees.employee_id`                    |
+| Column                     | Type            | SQL constraint/nullability                       |
+| -------------------------- | --------------- | ------------------------------------------------ |
+| `task_id`                  | `INT`           | `NOT NULL`, `AUTO_INCREMENT`, primary key        |
+| `project_id`               | `INT`           | `NOT NULL`; foreign key to `projects.project_id` |
+| `title`                    | `VARCHAR(255)`  | `NOT NULL`                                       |
+| `priority`                 | `INT`           | `NULL`; allowed values unspecified               |
+| `status`                   | `INT`           | `NULL`; allowed values unspecified               |
+| `cost`                     | `DECIMAL(15,2)` | `NULL`; currency unspecified                     |
+| `cost_in_days`             | `DECIMAL(15,2)` | `NULL`; unit semantics need confirmation         |
+| `percentage_of_completion` | `DECIMAL(5,2)`  | `NULL`; range/validation needs confirmation      |
+| `assigned_to`              | `INT`           | `NULL`; assignment meaning/FK is unspecified     |
+| `description`              | `VARCHAR(500)`  | `NULL`                                           |
+| `start_date`               | `DATE`          | `NULL`                                           |
+| `due_date`                 | `DATE`          | `NULL`                                           |
+| `employee_id`              | `INT`           | `NULL`; foreign key to `employees.employee_id`   |
 
 The foreign keys are named `fk_tasks_project` and `fk_tasks_employee`.
 

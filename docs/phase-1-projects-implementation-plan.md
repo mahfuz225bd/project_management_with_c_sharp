@@ -5,15 +5,15 @@
 
 ## Entry decisions and dependencies
 
-| Dependency | Why it blocks or constrains Phase 1 | Recommended action |
-| --- | --- | --- |
-| Migration 002 approval | Categories, status IDs, Project fields, archive state and `assigned_to` relationship need a safe upgrade | Approve [migration 002](./database-migrations/002-project-task-foundation.proposal.md) and its backup/rollback plan |
-| Legacy status mapping | Existing `0/1/2` values conflict with stable IDs `1..5`; Project progress must not be fabricated | Approve conversion and every status completion percentage before progress recalculation |
-| Authentication/account-state migration | API needs a real session, roles and enabled-account state before it can restrict routes or show active employees | Apply the reviewed additive account/session migration; username/password is the only sign-in factor |
-| Project visibility rule | Employee Project list must be authorized server-side | Confirm the recommended Manager-or-assigned-task rule |
-| Currency catalog | A selector needs an authoritative, versioned valid-code source | Approve a pinned ISO 4217 source and update process; do not convert amounts |
-| Location provider | Suggestions need a provider/account/privacy/cost decision | Build manual-entry fallback and provider abstraction; enable a provider only after approval |
-| Audit retention | Audit history needs an immutable schema and retention rule | Approve the separate audit proposal before enabling auditable Project writes |
+| Dependency                             | Why it blocks or constrains Phase 1                                                                              | Recommended action                                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Migration 002 approval                 | Categories, status IDs, Project fields, archive state and `assigned_to` relationship need a safe upgrade         | Approve [migration 002](./database-migrations/002-project-task-foundation.proposal.md) and its backup/rollback plan |
+| Legacy status mapping                  | Existing `0/1/2` values conflict with stable IDs `1..5`; Project progress must not be fabricated                 | Approve conversion and every status completion percentage before progress recalculation                             |
+| Authentication/account-state migration | API needs a real session, roles and enabled-account state before it can restrict routes or show active employees | Apply the reviewed additive account/session migration; username/password is the only sign-in factor                 |
+| Project visibility rule                | Employee Project list must be authorized server-side                                                             | Confirm the recommended Manager-or-assigned-task rule                                                               |
+| Currency catalog                       | A selector needs an authoritative, versioned valid-code source                                                   | Approve a pinned ISO 4217 source and update process; do not convert amounts                                         |
+| Location provider                      | Suggestions need a provider/account/privacy/cost decision                                                        | Build manual-entry fallback and provider abstraction; enable a provider only after approval                         |
+| Audit retention                        | Audit history needs an immutable schema and retention rule                                                       | Approve the separate audit proposal before enabling auditable Project writes                                        |
 
 ## Existing files to extend
 
@@ -26,16 +26,16 @@
 
 ## New source areas
 
-| Area | Planned responsibility |
-| --- | --- |
-| `Domain/Entities/ProjectCategory.cs`, `ProjectTaskStatus.cs` | Configuration entities and invariants |
-| `Domain/ValueObjects/ProjectDraft.cs` | Name, dates, money, priority, category/status, currency and location validation |
-| `Application/Services/ProjectService.cs` | Authorization, CRUD, archive/restore/delete dependency checks, audit boundary and transactions |
-| `Application/Abstractions/IProjectCategoryRepository.cs`, `IProjectTaskStatusRepository.cs`, `IAuditWriter.cs`, `ICurrencyCatalog.cs`, `ILocationSuggestionProvider.cs` | Testable provider and persistence boundaries |
-| `Server/Endpoints/ProjectEndpoints.cs`, `ProjectCategoryEndpoints.cs`, `ProjectTaskStatusEndpoints.cs` | Correct HTTP semantics, OpenAPI metadata and server authorization |
-| `Desktop/ViewModels/Projects/*` | Project list/form workspace and status/priority selector view models |
-| `Desktop/Views/Projects/*` | Accessible Project Information Form plus independent, empty-state-ready task-grid host |
-| `tests/Domain.UnitTests/*`, `tests/Application.UnitTests/*`, `tests/Server.IntegrationTests/*`, `tests/Infrastructure.IntegrationTests/*` | Rules, authorization, API, migration and disposable-MySQL coverage |
+| Area                                                                                                                                                                    | Planned responsibility                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Domain/Entities/ProjectCategory.cs`, `ProjectTaskStatus.cs`                                                                                                            | Configuration entities and invariants                                                          |
+| `Domain/ValueObjects/ProjectDraft.cs`                                                                                                                                   | Name, dates, money, priority, category/status, currency and location validation                |
+| `Application/Services/ProjectService.cs`                                                                                                                                | Authorization, CRUD, archive/restore/delete dependency checks, audit boundary and transactions |
+| `Application/Abstractions/IProjectCategoryRepository.cs`, `IProjectTaskStatusRepository.cs`, `IAuditWriter.cs`, `ICurrencyCatalog.cs`, `ILocationSuggestionProvider.cs` | Testable provider and persistence boundaries                                                   |
+| `Server/Endpoints/ProjectEndpoints.cs`, `ProjectCategoryEndpoints.cs`, `ProjectTaskStatusEndpoints.cs`                                                                  | Correct HTTP semantics, OpenAPI metadata and server authorization                              |
+| `Desktop/ViewModels/Projects/*`                                                                                                                                         | Project list/form workspace and status/priority selector view models                           |
+| `Desktop/Views/Projects/*`                                                                                                                                              | Accessible Project Information Form plus independent, empty-state-ready task-grid host         |
+| `tests/Domain.UnitTests/*`, `tests/Application.UnitTests/*`, `tests/Server.IntegrationTests/*`, `tests/Infrastructure.IntegrationTests/*`                               | Rules, authorization, API, migration and disposable-MySQL coverage                             |
 
 ## Implementation sequence
 
@@ -51,19 +51,19 @@
 
 These routes are design targets; they are not currently mapped.
 
-| Method | Route | Authorization |
-| --- | --- | --- |
-| `GET` | `/api/projects` | Administrator: all matching rows; Employee: server-authorized visible rows only |
-| `GET` | `/api/projects/{projectId}` | Object-level visibility check |
-| `POST` | `/api/projects` | Administrator |
-| `PUT` | `/api/projects/{projectId}` | Administrator |
-| `POST` | `/api/projects/{projectId}/archive` | Administrator |
-| `POST` | `/api/projects/{projectId}/restore` | Administrator |
-| `DELETE` | `/api/projects/{projectId}` | Administrator; rejects dependent Tasks |
-| `GET` / `POST` / `PUT` | `/api/project-categories` | Read: authenticated; write: Administrator |
-| `POST` | `/api/project-categories/{categoryId}/deactivate` | Administrator |
-| `GET` / `POST` / `PUT` | `/api/project-task-statuses` | Read: authenticated; write: Administrator |
-| `POST` | `/api/project-task-statuses/{statusId}/deactivate` | Administrator |
+| Method                 | Route                                              | Authorization                                                                   |
+| ---------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `GET`                  | `/api/projects`                                    | Administrator: all matching rows; Employee: server-authorized visible rows only |
+| `GET`                  | `/api/projects/{projectId}`                        | Object-level visibility check                                                   |
+| `POST`                 | `/api/projects`                                    | Administrator                                                                   |
+| `PUT`                  | `/api/projects/{projectId}`                        | Administrator                                                                   |
+| `POST`                 | `/api/projects/{projectId}/archive`                | Administrator                                                                   |
+| `POST`                 | `/api/projects/{projectId}/restore`                | Administrator                                                                   |
+| `DELETE`               | `/api/projects/{projectId}`                        | Administrator; rejects dependent Tasks                                          |
+| `GET` / `POST` / `PUT` | `/api/project-categories`                          | Read: authenticated; write: Administrator                                       |
+| `POST`                 | `/api/project-categories/{categoryId}/deactivate`  | Administrator                                                                   |
+| `GET` / `POST` / `PUT` | `/api/project-task-statuses`                       | Read: authenticated; write: Administrator                                       |
+| `POST`                 | `/api/project-task-statuses/{statusId}/deactivate` | Administrator                                                                   |
 
 No endpoint accepts an actor ID, role, archive actor, or Project progress from the desktop. The server derives identity from the authenticated principal, records the actor itself, and rejects any attempt to choose inactive configuration or account records.
 

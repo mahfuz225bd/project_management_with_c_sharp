@@ -1,4 +1,5 @@
 using ProjectManagement.Domain.Entities;
+using ProjectManagement.Contracts.Projects;
 
 namespace ProjectManagement.Application.Abstractions;
 
@@ -16,7 +17,7 @@ public interface IProjectRepository
 }
 
 /// <summary>Server-side Project list filtering. Employee visibility is expressed by employee ID only after the caller is authorized.</summary>
-public sealed record ProjectQuery(int Page, int PageSize, string? Search, bool IncludeArchived, int? VisibleToEmployeeId);
+public sealed record ProjectQuery(int Page, int PageSize, string? Search, bool IncludeArchived, int? VisibleToEmployeeId, IReadOnlyList<ListFilterCondition>? Filters = null, string FilterLogic = "AND");
 
 /// <summary>Validated values persisted for a Project create or update.</summary>
 public sealed record ProjectDraft(string ProjectName, string? Notes, int ManagerEmployeeId, int CategoryId, DateOnly? BeginDate, DateOnly? EndDate, decimal? Budget, decimal? BudgetInDays, string CurrencyCode, int Priority, int StatusId, string? Location);
